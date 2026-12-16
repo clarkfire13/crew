@@ -14,7 +14,16 @@ function makeD1() { const db = new DatabaseSync(':memory:'); const st = (sql, a 
   return { raw: db, prepare: s => st(s), batch: async l => { db.exec('BEGIN'); try { const o = l.map(s => s._x()); db.exec('COMMIT'); return o; } catch (e) { db.exec('ROLLBACK'); throw e; } } }; }
 const kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
 const pub = await crypto.subtle.exportKey('jwk', kp.publicKey);
-const env = { DB: makeD1(), ADMIN_OIDS: 'oid-admin', ID: { fetch: async () => new Response(JSON.stringify({ keys: [{ kty: 'EC', crv: 'P-256', kid: 'k1', x: pub.x, y: pub.y }] })) } };
+// A stand-in schedule API with a made-up feed for the fire rigs.
+const SCHED_FEED = (() => { const days = {}; const names = [['Tenant, Lee', 'Val Volunteer'], ['Pat Partner', 'Kim Rivers'], ['Tenant, Lee', 'Jo Ortiz', 'Val Volunteer']];
+  for (let i = -2; i < 20; i++) { const d = new Date(Date.UTC(2027, 2, 31 + i, 12)); const k = d.toISOString().slice(0, 10); const n = names[(i + 3) % 3];
+    days[k] = { dow: d.toUTCString().slice(0, 3), shift: 'ABC'[(i + 30) % 3], units: { E51: n.map((p, j) => ({ seat_id: j ? 'E51.V' + j : 'E51.LT', person: p, start: '07:30', end: '07:30', status: 'filled', origin: i === 0 && j === 1 ? 'trade' : 'rotation' })), E52: i === 3 ? [{ seat_id: 'E52.V1', person: 'Sam Hill', start: '07:30', end: '07:30', status: 'filled' }] : [], E50: [{ seat_id: 'E50.V1', person: '', status: 'open' }],
+      M52: [{ seat_id: 'M52.C1', person: 'Lee Tenant', start: '07:30', end: '07:30', status: 'filled' }] },
+      time_off: i === 0 ? [{ person: 'Nico New', start: '07:30', end: '07:30', kind: 'Sick', reason: 'SECRET' }] : [], trades: i === 0 ? [{ person: 'Val Volunteer', trade_for: 'Pat Partner', status: 'taken' }] : [] }; }
+  return { meta: { generated_at: '2027-03-31 16:00', units: { E51: { name: 'Engine 51', seats: [{ seat_id: 'E51.LT', label: 'Fire Lieutenant' }, { seat_id: 'E51.V1', label: 'Volunteer 1' }, { seat_id: 'E51.V2', label: 'Volunteer 2' }] }, E52: { name: 'Engine 52', seats: [{ seat_id: 'E52.V1', label: 'Volunteer 1' }] }, E50: { name: 'Engine 50', seats: [] }, M52: { name: 'Medic 52', seats: [{ seat_id: 'M52.C1', label: 'Paramedic' }] } } }, days }; })();
+const SCHED = { fetch: async (url, init = {}) => { const u = new URL(url); if (u.pathname === '/health') return new Response(JSON.stringify({ generated_at: '2027-03-31 16:00' }));
+  if (u.pathname === '/schedule.json' && (init.headers || {})['X-API-Key'] === 'k') return new Response(JSON.stringify(SCHED_FEED)); return new Response('no', { status: 401 }); } };
+const env = { SCHED, SCHED_API_KEY: 'k', DB: makeD1(), ADMIN_OIDS: 'oid-admin', ID: { fetch: async () => new Response(JSON.stringify({ keys: [{ kty: 'EC', crv: 'P-256', kid: 'k1', x: pub.x, y: pub.y }] })) } };
 const b64u = b => Buffer.from(b).toString('base64url');
 async function token(who) { const now = Math.floor(Date.now() / 1000); const d = b64u(JSON.stringify({ alg: 'ES256', kid: 'k1' })) + '.' + b64u(JSON.stringify(Object.assign({ iss: 'ncems-id', aud: 'fd13', iat: now, exp: now + 3600, auth_time: now }, who)));
   return d + '.' + b64u(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, kp.privateKey, new TextEncoder().encode(d))); }
@@ -213,6 +222,23 @@ await test('Task book: the book on a 360 phone and in the dark theme', async () 
   const sw = await p.evaluate(() => document.documentElement.scrollWidth); ok(sw <= 360, 'scrolls to ' + sw); await p.screenshot({ path: ROOT + '/tests/out/tb-book-phone-360.png', fullPage: true }); await p.close();
   const d = await open('to', '#/taskbook/' + BOOK, 1440, 900, true); await d.screenshot({ path: ROOT + '/tests/out/tb-book-dark.png' });
   await d.evaluate(() => NCEMSSignIn.lock()); await wait(200); ok(!(await d.evaluate(() => document.body.innerText)).includes('Dillon'), 'name stays after lock'); await d.close();
+});
+
+await test('Schedule: it opens first, shows Engine 51 with a trade, "You", time off and the week ahead', async () => {
+  const pid = env.DB.raw.prepare("SELECT person_id, updated_at FROM people WHERE oid='oid-sup'").get();
+  const u = await wcall('POST', '/api/core/v1/people/' + pid.person_id + '/update', 'admin', { schedule_name: 'Lee Tenant', updated_at: pid.updated_at }); ok(u.s === 200, JSON.stringify(u.j));
+  env.DB.raw.exec('UPDATE schedule_status SET last_try = NULL');   // the test clock does not move; let a minute pass
+  const p = await open('sup', '', 1440, 1300); await wait(500); const t = await text(p);
+  ok(t.includes('Engine 51') && t.includes('Lee Tenant') && t.includes('You') && t.includes('Trade, for Pat Partner') && t.includes('Off today') && t.includes('The week ahead') && t.includes('My next shifts') && t.includes('Medic 52'), JSON.stringify(t.slice(0, 900)));
+  ok(!t.includes('SECRET'), 'reason shown'); ok(t.includes('from Aladtec'), 'no source time');
+  await p.screenshot({ path: ROOT + '/tests/out/schedule-desktop.png' });
+  await p.keyboard.press('ArrowRight'); await wait(500); ok((await text(p)).includes('Kim Rivers'), 'arrow key did not move a day'); await p.close();
+});
+await test('Schedule: on a phone, one column and no week ahead; a person not linked sees no "You"', async () => {
+  const p = await open('bea', '#/schedule', 393, 852); await wait(500); const t = await text(p); ok(t.includes('Engine 51') && !t.includes('The week ahead') && !/\nYou\n/.test(t) && !t.includes('My next shifts'), JSON.stringify(t.slice(0, 600)));
+  const sw = await p.evaluate(() => document.documentElement.scrollWidth); ok(sw <= 393, 'scrolls to ' + sw);
+  await p.screenshot({ path: ROOT + '/tests/out/schedule-phone.png', fullPage: true });
+  await p.evaluate(() => NCEMSSignIn.lock()); await wait(200); ok(!(await p.evaluate(() => document.body.innerText)).includes('Lee Tenant'), 'names stay after lock'); await p.close();
 });
 await test('The page has no script errors', async () => { ok(!errors.length, errors.join('\n')); });
 await b.close();

@@ -13,6 +13,9 @@
     { "binding": "DB", "database_name": "fd13", "database_id": "2de2ddb5-a534-4bc3-8c0f-a9a5d16b66a5" }
   ],
   "services": [
-    { "binding": "ID", "service": "ncems-id" }
-  ]
+    { "binding": "ID", "service": "ncems-id" },
+    { "binding": "SCHED", "service": "ncems-schedule" }
+  ],
+  // Every 30 minutes the Worker checks if the schedule changed. SCHED_API_KEY is a Cloudflare secret, not in this file.
+  "triggers": { "crons": ["*/30 * * * *"] }
 }

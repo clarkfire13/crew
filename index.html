@@ -147,7 +147,31 @@ button.tb-row:hover{background:var(--ground)}.tb-row:focus-visible{outline:2px s
 .tb-cr{display:grid;grid-template-columns:minmax(180px,1.3fr) 2.2fr 90px 170px;gap:18px;align-items:center;width:100%}
 .tb-cr .n{font-weight:500}.tb-cr .g{color:var(--muted);font-size:14px}.tb-cr .pc{font:700 30px var(--head)}
 .tb-flag{font-size:13px;font-weight:600}
+.sc-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.sc-arw{width:44px;height:44px;border-radius:999px;border:0;background:var(--raised);display:grid;place-items:center;font-size:22px;color:var(--ink);cursor:pointer}.sc-arw:disabled{opacity:.4}
+.sc-date{position:relative;font:700 30px var(--head);color:var(--ink);padding:0 6px;cursor:pointer}
+.sc-pick{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+.sc-src{margin-left:auto;color:var(--muted);font-size:14px}
+.sc-warn{margin-bottom:14px}
+.sc-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.sc-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px 18px 16px}
+.sc-card h2{font:700 30px/1 var(--head);margin:0 0 4px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.sc-ln{display:grid;grid-template-columns:110px 1fr;gap:10px;align-items:center;min-height:54px}
+.sc-ln .l{font-size:13px;color:var(--muted)}.sc-ln .n{font-size:20px;font-weight:500}.sc-ln .n.me{font-weight:700}.sc-ln .s{font-size:13px;color:var(--muted)}
+.sc-empty{color:var(--muted);font-size:15px;padding:16px 0}
+.sc-ok{font:600 13px var(--body);color:var(--green)}.sc-low{font:600 13px var(--body);color:var(--amber)}
+.sc-off{color:var(--muted);font-size:15px;margin:12px 0 22px}.sc-off b{color:var(--ink);font-weight:500}
+.sc-h{font:700 22px var(--head);margin:18px 0 10px}
+.sc-week{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+.sc-wd{background:var(--surface);border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.sc-wh{display:block;width:100%;text-align:left;border:0;background:none;color:var(--ink);font:600 14px var(--body);padding:8px 10px;border-bottom:1px solid var(--border);cursor:pointer}
+.sc-wd.t .sc-wh{background:var(--amber-bg);color:var(--amber)}
+.sc-wr{display:grid;grid-template-columns:34px 1fr;gap:6px;padding:7px 10px;border-bottom:1px solid var(--border);font-size:14px;min-height:56px}
+.sc-wr:last-child{border-bottom:0}.sc-wr .u{font-weight:700;font-size:13px}.sc-wr .q{color:var(--muted)}
+.sc-note{color:var(--muted);font-size:14px;margin-top:14px}
 @media (max-width:759px){
+  .sc-cards{grid-template-columns:1fr}.sc-src{margin-left:0;width:100%}.sc-date{font-size:26px}
+
   .tb-big{grid-template-columns:1fr;gap:12px}.tb-pct{font-size:60px}.tb-pl{display:none}
   .tb-strip{grid-template-columns:1fr;gap:12px}.tb-sm br{display:none}.tb-sm{font-size:12px}
   .tb-hrs{flex-wrap:wrap}.tb-hrs div{flex:1 1 45%;border-right:0;border-bottom:1px solid var(--border)}
@@ -182,7 +206,7 @@ button.tb-row:hover{background:var(--ground)}.tb-row:focus-visible{outline:2px s
 'use strict';
 // Fire District 13 Crew — the page. Every permission is checked by the Worker (fd13-api). This page only hides buttons.
 // Rules: CLAUDE.md. Words: WORDS.md. Nothing about a person is kept on the device: records live in memory only.
-const VERSION = '0.4.0';
+const VERSION = '0.5.0';
 const API = 'https://fd13-api.d-langdon.workers.dev';
 const CLIENT_ID = '3651d91e-ea1b-4f3e-9c26-21b822d27ddf';
 
@@ -200,6 +224,7 @@ function h(tag, attrs, ...kids) {
 const $ = id => document.getElementById(id);
 const svg = d => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); s.innerHTML = d; return s; };   // fixed icon markup only, never data
 const ICON = {
+  schedule: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
   drills: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
   taskbook: '<path d="M5 4.5h10a3 3 0 0 1 3 3V20H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h10"/>',
   people: '<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.3c2.5 0 4 1.5 4.5 4"/>',
@@ -256,16 +281,17 @@ let S = null;   // { me, can, waiting, people, signins }
 function clearAll() {
   S = null; closePanel();
   $('f-main').textContent = ''; $('f-rail').textContent = ''; $('f-bar').textContent = '';
-  $('f-app').hidden = true; $('f-bar').hidden = true; $('f-rail').hidden = false; chart = null; tbList = null; tbBook = null; tbOpen = null;
+  $('f-app').hidden = true; $('f-bar').hidden = true; $('f-rail').hidden = false; chart = null; tbList = null; tbBook = null; tbOpen = null; schedDay = null;
 }
 
 // ---------------------------------------------------------------- the frame
 const SECTIONS = [
+  { key: 'schedule', label: 'Schedule', icon: 'schedule' },
   { key: 'drills', label: 'Drills', icon: 'drills', count: () => S.drillNotices || 0 },
   { key: 'taskbook', label: 'Task book', icon: 'taskbook' },
   { key: 'people', label: 'People', icon: 'people', show: () => S.can.officer, count: () => S.can.admin ? S.waiting : 0 }
 ];
-function current() { const k = (location.hash.match(/^#\/([a-z]+)/) || [])[1]; return ['drills', 'taskbook', 'people', 'settings'].includes(k) ? k : 'drills'; }
+function current() { const k = (location.hash.match(/^#\/([a-z]+)/) || [])[1]; return ['schedule', 'drills', 'taskbook', 'people', 'settings'].includes(k) ? k : 'schedule'; }
 function navItem(sec, here) {
   const n = sec.count ? sec.count() : 0;
   return h('a', { class: 'f-ri', href: '#/' + sec.key, 'aria-current': here === sec.key ? 'page' : null },
@@ -303,6 +329,7 @@ function render() {
   if (k === 'people' && S.can.officer) return renderPeople();
   if (k === 'settings') return renderSettings();
   if (k === 'taskbook') return renderTaskbook();
+  if (k === 'schedule') return renderSchedule();
   renderDrills();
 }
 window.addEventListener('hashchange', render);
@@ -511,6 +538,101 @@ async function renderRoll(sessionId, sharedScreen) {
   m.append(card); count(); if (!sharedScreen) foot(m);
 }
 function doneBtn() { return h('button', { class: 'f-btn f-pri', type: 'button', text: 'Done', onclick: () => NCEMSSignIn.lock() }); }
+
+// ---------------------------------------------------------------- Schedule (Engine 50, 51, 52 from Aladtec)
+let schedDay = null;        // 'YYYY-MM-DD' shown
+let schedKeys = null;       // keyboard handler
+const addDays = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+const mdy = d => { const x = new Date(d + 'T12:00:00Z'); return x.toLocaleDateString('en-US', { weekday: 'short', month: 'numeric', day: 'numeric', timeZone: 'UTC' }); };
+const shortName = n => { const p = String(n).includes(',') ? String(n).split(',').map(s => s.trim()).reverse() : String(n).trim().split(/\s+/); return p.length > 1 ? p[0][0] + '. ' + p.slice(1).join(' ') : p[0]; };
+const fullName = n => String(n).includes(',') ? String(n).split(',').map(s => s.trim()).reverse().join(' ') : n;
+const genText = g => { const m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):?(\d{2})/.exec(g || ''); if (!m) return g || ''; const hh = +m[4]; return mdy(m[1] + '-' + m[2] + '-' + m[3]) + ' ' + ((hh % 12) || 12) + ':' + m[5] + ' ' + (hh < 12 ? 'AM' : 'PM'); };
+
+async function renderSchedule() {
+  const m = $('f-main'); m.textContent = '';
+  m.append(h('p', { class: 'f-sub', text: 'Loading the schedule…' }));
+  const day = schedDay;
+  const wide = innerWidth >= 760;
+  const [r, mine] = await Promise.all([api('GET', '/api/schedule/v1/days?from=' + (day || '') + '&n=' + (wide ? 7 : 1)), api('GET', '/api/schedule/v1/mine')]);
+  if (current() !== 'schedule' || !S) return;
+  m.textContent = '';
+  if (r.s !== 200) { page('Schedule', r.j.error || 'The app did not get the schedule. Try again.'); return; }
+  const D = r.j;
+  if (!D.ready) { const p = page('Schedule', D.message); foot(p); return; }
+  if (!schedDay) schedDay = D.today;
+  const d0 = D.days[0];
+  const go = n => { schedDay = addDays(schedDay, n); renderSchedule(); };
+  const picker = h('input', { type: 'date', class: 'sc-pick', value: schedDay, min: D.range.first, max: D.range.last, 'aria-label': 'Choose a date', onchange: e => { if (e.target.value) { schedDay = e.target.value; renderSchedule(); } } });
+  const top = h('div', { class: 'sc-top' },
+    h('button', { class: 'sc-arw', type: 'button', 'aria-label': 'Day before', text: '‹', disabled: schedDay <= D.range.first ? true : null, onclick: () => go(-1) }),
+    h('button', { class: 'sc-arw', type: 'button', 'aria-label': 'Day after', text: '›', disabled: schedDay >= D.range.last ? true : null, onclick: () => go(1) }),
+    h('label', { class: 'sc-date' }, h('span', { text: mdy(schedDay) + ' ▾' }), picker),
+    schedDay !== D.today ? h('button', { class: 'f-btn f-sec', type: 'button', text: 'Today', onclick: () => { schedDay = D.today; renderSchedule(); } }) : null,
+    h('span', { class: 'sc-src', text: [d0.shift ? d0.shift + ' shift' : null, '07:30 to 07:30', 'from Aladtec ' + genText(D.generated_at)].filter(Boolean).join(' · ') }));
+  m.append(top);
+  if (D.stale || D.pull_failed) m.append(h('div', { class: 'f-card f-rev sc-warn' }, h('div', { class: 'f-row', style: 'border-top:0' }, h('div', { class: 'f-t' },
+    h('div', { class: 'f-n', text: 'The schedule may be out of date.' }), h('div', { class: 'f-g', text: 'Last pulled from Aladtec ' + genText(D.generated_at) + '. Check Aladtec before you rely on it.' })))));
+
+  // The day: one card for each rig.
+  const cards = h('div', { class: 'sc-cards' });
+  if (d0.missing) cards.append(h('div', { class: 'sc-card' }, h('div', { class: 'sc-empty', text: 'This date is not in the schedule from Aladtec.' })));
+  else D.order.forEach(u => {
+    const rows = d0.units[u], name = D.units[u];
+    const card = h('div', { class: 'sc-card' }, h('h2', {}, name, u === 'E51' ? h('span', { class: d0.e51.people >= d0.e51.min ? 'sc-ok' : 'sc-low', text: d0.e51.people + ' on · minimum ' + d0.e51.min }) : null));
+    if (!rows.length) card.append(h('div', { class: 'sc-empty', text: 'Nobody is scheduled on ' + name + '.' }));
+    rows.forEach(x => {
+      const notes = [x.trade ? 'Trade' + (x.trade_for ? ', for ' + fullName(x.trade_for) : '') : null, x.start && x.end && !(x.start === '07:30' && x.end === '07:30') ? x.start + ' to ' + x.end : null, x.you ? 'You' : null].filter(Boolean);
+      card.append(h('div', { class: 'sc-ln' }, h('div', { class: 'l', text: x.label }), h('div', {}, h('div', { class: 'n' + (x.you ? ' me' : ''), text: fullName(x.person) }), notes.length ? h('div', { class: 's', text: notes.join(' · ') }) : null)));
+    });
+    cards.append(card);
+  });
+  m.append(cards);
+  if (!d0.missing && d0.off.length) {
+    const off = h('p', { class: 'sc-off' }, 'Off today: ');
+    d0.off.forEach((o, i) => off.append(i ? ' · ' : '', h('b', { text: fullName(o.person) }), ' (' + o.kind + (o.start && o.end && o.start !== o.end ? ', ' + o.start + ' to ' + o.end : '') + ')'));
+    m.append(off);
+  }
+
+  // My next shifts (only the person's own list).
+  if (mine.s === 200 && mine.j.linked) {
+    m.append(h('h2', { class: 'sc-h', text: 'My next shifts' }));
+    const c = h('div', { class: 'f-card' });
+    if (!mine.j.shifts.length) c.append(h('div', { class: 'f-empty', text: 'No shifts for you in the schedule.' }));
+    mine.j.shifts.slice(0, 8).forEach(x => c.append(h('div', { class: 'f-row' }, h('div', { class: 'f-t' },
+      h('div', { class: 'f-n', text: (x.date === D.today ? 'Today, ' : '') + mdy(x.date) + ' · ' + x.unit_name }),
+      h('div', { class: 'f-g', text: [x.seat, x.start && x.end ? x.start + ' to ' + x.end : null, x.trade ? 'Trade' : null, /^E5/.test(x.unit) ? null : 'North Country EMS'].filter(Boolean).join(' · ') })))));
+    m.append(c);
+  }
+
+  // The week ahead (computers only).
+  if (wide && D.days.length > 1) {
+    m.append(h('h2', { class: 'sc-h sc-wkh', text: 'The week ahead' }));
+    const wk = h('div', { class: 'sc-week' });
+    D.days.forEach(d => {
+      const box = h('div', { class: 'sc-wd' + (d.date === D.today ? ' t' : '') }, h('button', { class: 'sc-wh', type: 'button', text: mdy(d.date), onclick: () => { schedDay = d.date; renderSchedule(); } }));
+      if (d.missing) box.append(h('div', { class: 'sc-wr' }, h('span', { class: 'q', text: 'Not in the schedule' })));
+      else D.order.forEach(u => {
+        const names = [...new Set(d.units[u].map(x => x.person))];
+        const you = new Set(d.units[u].filter(x => x.you).map(x => x.person));
+        const cell = h('span'); names.forEach((n, i) => cell.append(i ? h('br') : '', you.has(n) ? h('b', { text: shortName(fullName(n)) }) : shortName(fullName(n))));
+        if (!names.length) cell.append(h('span', { class: 'q', text: 'Nobody' }));
+        box.append(h('div', { class: 'sc-wr' }, h('span', { class: 'u', text: u }), cell));
+      });
+      wk.append(box);
+    });
+    m.append(wk);
+  }
+  m.append(h('p', { class: 'sc-note', text: 'Aladtec is the schedule of record.' }));
+  foot(m);
+}
+// The left and right arrow keys change the day.
+document.addEventListener('keydown', e => {
+  if (!S || S.shared || current() !== 'schedule' || !schedDay) return;
+  if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  if ($('f-layer').childElementCount) return;
+  if (e.key === 'ArrowLeft') { schedDay = addDays(schedDay, -1); renderSchedule(); }
+  if (e.key === 'ArrowRight') { schedDay = addDays(schedDay, 1); renderSchedule(); }
+});
 
 // ---------------------------------------------------------------- Task book (Chief Andrus's probationary task book)
 // The Worker decides every permission. The page only hides buttons that would be refused.

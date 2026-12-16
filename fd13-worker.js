@@ -16,7 +16,7 @@
 //
 // No secrets are in this file. ADMIN_OIDS (a Cloudflare variable) names the first administrator(s).
 
-const VERSION = '0.4.0';
+const VERSION = '0.5.0';
 const APP = 'fd13';
 const ORIGINS = ['https://crew.clarkfire13.org'];
 const LEVELS = ['basic', 'super', 'chief'];
@@ -913,6 +913,188 @@ function tbCheckVoid({ row, t, s, lvl, own, me }) {
 }
 // =================== END TASK BOOK MODULE ===================
 
+// ===================== SCHEDULE MODULE =====================
+// Who is on Engine 50, 51 and 52, from Aladtec through the NCEMS schedule API (features/OPEN-SHIFTS-FEATURES.md §1).
+// Only this Worker reads the feed. The key is the Worker secret SCHED_API_KEY; it is never in a file or a browser.
+// The feed is trimmed before it is saved: no reasons, notes, requests, hours or phone numbers are ever stored.
+const SCHED_UNITS = ['E51', 'E52', 'E50'];
+const SCHED_HOST = 'https://ncems-schedule';
+const SCHED_MAX_BYTES = 16 * 1024 * 1024;
+const SCHED_MIN_GAP_MS = 25 * 60 * 1000;      // check the feed every 30 minutes at most
+const SCHED_E51_MIN = 2;                        // Engine 51 with 2 people is a whole shift (Derek)
+const SCHED_KINDS = ['Sick', 'Vacation', 'Leave'];
+const schedReady = new WeakSet();
+
+async function ensureSchedule(db) {
+  if (schedReady.has(db)) return;
+  await db.batch([
+    db.prepare('CREATE TABLE IF NOT EXISTS schedule_view (id INTEGER PRIMARY KEY CHECK (id = 1), generated_at TEXT NOT NULL, pulled_at TEXT NOT NULL, data TEXT NOT NULL)'),
+    db.prepare('CREATE TABLE IF NOT EXISTS schedule_mine (person_id TEXT PRIMARY KEY, generated_at TEXT NOT NULL, data TEXT NOT NULL)'),
+    db.prepare('CREATE TABLE IF NOT EXISTS schedule_status (id INTEGER PRIMARY KEY CHECK (id = 1), last_try TEXT, last_ok TEXT, last_error TEXT, generated_at TEXT, names_sig TEXT)'),
+    db.prepare('INSERT OR IGNORE INTO schedule_status (id) VALUES (1)')
+  ]);
+  schedReady.add(db);
+}
+
+// "Andrus, Charles" and "Charles Andrus" are the same name. Nicknames are not matched.
+function schedName(s) {
+  let t = String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  if (t.includes(',')) { const [last, first] = t.split(',', 2); t = (first.trim() + ' ' + last.trim()).trim(); }
+  return t.replace(/[^a-z0-9' -]/g, '').replace(/\s+/g, ' ');
+}
+const sStr = (v, n) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, '').slice(0, n || 80) : '');
+const sTime = v => (/^\d{2}:\d{2}$/.test(v || '') ? v : '');
+
+// The feed time "2026-12-03 16:21" is Pacific.
+function schedGenMs(g) {
+  const m = /^(\d{4}-\d{2}-\d{2})[ T](\d{2}):?(\d{2})/.exec(g || ''); if (!m) return NaN;
+  return Date.parse(m[1] + 'T' + m[2] + ':' + m[3] + ':00' + pacOffset(m[1]));
+}
+
+// Trim the feed to what this app may keep. Throws on a feed with the wrong shape.
+function schedTrim(feed, people, today) {
+  if (!feed || typeof feed !== 'object' || !feed.meta || typeof feed.days !== 'object' || !feed.days || Array.isArray(feed.days)) throw new Error('feed has the wrong shape');
+  const gen = sStr(feed.meta.generated_at, 20);
+  if (isNaN(schedGenMs(gen))) throw new Error('feed has no generated_at');
+  const from = (() => { const d = new Date(today + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - 7); return d.toISOString().slice(0, 10); })();
+  const unitsMeta = {};
+  for (const u of SCHED_UNITS) {
+    const m = (feed.meta.units && feed.meta.units[u]) || {};
+    const seats = {};
+    (Array.isArray(m.seats) ? m.seats : []).forEach(s => { if (s && s.seat_id && !/PMA/i.test(s.seat_id) && !/EMS51/i.test(s.seat_id)) seats[sStr(s.seat_id, 40)] = sStr(s.label || s.slot, 40); });
+    unitsMeta[u] = { name: sStr(m.name, 40) || u.replace(/^E/, 'Engine '), seats };
+  }
+  const days = {}; const fireNames = new Set();
+  let nDays = 0;
+  for (const [date, d] of Object.entries(feed.days)) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !d || typeof d !== 'object') continue;
+    nDays++;
+    if (date < from) continue;
+    const taken = {}; (Array.isArray(d.trades) ? d.trades : []).forEach(t => { if (t && t.status === 'taken' && t.person) taken[schedName(t.person)] = sStr(t.trade_for); });
+    const out = { dow: sStr(d.dow, 3), shift: sStr(d.shift, 2), units: {}, off: [] };
+    for (const u of SCHED_UNITS) {
+      const rows = (d.units && Array.isArray(d.units[u])) ? d.units[u] : [];
+      out.units[u] = rows.filter(r => r && r.status === 'filled' && typeof r.person === 'string' && r.person.trim() && !/PMA/i.test(r.seat_id || '') && !/EMS51/i.test(r.seat_id || ''))
+        .map(r => { const p = sStr(r.person); fireNames.add(schedName(p)); const tr = r.origin === 'trade' || r.deviation === 'trade';
+          return [sStr(r.seat_id, 40), p, sTime(r.start), sTime(r.end), tr ? 'trade' : '', tr ? (taken[schedName(p)] || '') : '']; });
+    }
+    out._off = (Array.isArray(d.time_off) ? d.time_off : []).filter(t => t && t.person && SCHED_KINDS.includes(t.kind))
+      .map(t => [sStr(t.person), sTime(t.start), sTime(t.end), t.kind]);   // only the kind: never the reason or any other field
+    days[date] = out;
+  }
+  if (!nDays) throw new Error('feed has no days');
+  // Time off: keep only people of this district (on a fire seat in the feed, or in this app).
+  const ours = new Set(fireNames); people.forEach(p => { if (p.schedule_name) ours.add(schedName(p.schedule_name)); ours.add(schedName(p.display_name)); });
+  for (const d of Object.values(days)) { d.off = d._off.filter(o => ours.has(schedName(o[0]))); delete d._off; }
+
+  // "My shifts": for each linked person, their next shifts on every unit (their own data only).
+  const mine = {};
+  const linked = people.filter(p => p.schedule_name);
+  if (linked.length) {
+    const byName = {}; linked.forEach(p => { (byName[schedName(p.schedule_name)] = byName[schedName(p.schedule_name)] || []).push(p.person_id); });
+    const unitName = u => (feed.meta.units && feed.meta.units[u] && sStr(feed.meta.units[u].name, 40)) || u;
+    for (const [date, d] of Object.entries(feed.days)) {
+      if (date < today || !d || !d.units) continue;
+      for (const [u, rows] of Object.entries(d.units)) {
+        if (!Array.isArray(rows)) continue;
+        for (const r of rows) {
+          if (!r || r.status !== 'filled' || !r.person || /PMA/i.test(r.seat_id || '') || /EMS51/i.test(r.seat_id || '')) continue;
+          const ids = byName[schedName(r.person)]; if (!ids) continue;
+          const seatLabel = (((feed.meta.units[u] || {}).seats || []).find(s => s.seat_id === r.seat_id) || {}).label || '';
+          ids.forEach(id => (mine[id] = mine[id] || []).push([date, sStr(d.dow, 3), sStr(u, 10), unitName(u), sStr(seatLabel || r.slot || r.seat_id, 40), sTime(r.start), sTime(r.end), r.origin === 'trade' ? 'trade' : '']));
+        }
+      }
+    }
+    Object.values(mine).forEach(l => l.sort((a, b) => (a[0] + a[5]).localeCompare(b[0] + b[5])));
+  }
+  return { view: { generated_at: gen, units: unitsMeta, days }, mine };
+}
+
+function schedNamesSig(people) { return people.filter(p => p.schedule_name).map(p => p.person_id + '=' + schedName(p.schedule_name)).sort().join('|'); }
+
+// Pull the feed if it changed. Safe to call from the timer and from a request.
+async function schedPull(env, db, opts) {
+  await ensureSchedule(db);
+  if (!env.SCHED || !env.SCHED_API_KEY) return { ok: false, error: 'not-set-up' };
+  const now = Date.now();
+  const st = await db.prepare('SELECT * FROM schedule_status WHERE id = 1').first();
+  if (!(opts && opts.force) && st.last_try && now - Date.parse(st.last_try) < SCHED_MIN_GAP_MS) return { ok: true, skipped: 'recent' };
+  // Record the attempt first, so two runs at the same moment do not both pull.
+  const tryAt = new Date(now).toISOString();
+  const claim = await db.prepare("UPDATE schedule_status SET last_try = ? WHERE id = 1 AND COALESCE(last_try, '') = ?").bind(tryAt, st.last_try || '').run();
+  if (!(claim.meta && claim.meta.changes === 1)) return { ok: true, skipped: 'busy' };
+  const fail = async msg => { await db.prepare('UPDATE schedule_status SET last_error = ? WHERE id = 1').bind(String(msg).slice(0, 300)).run(); return { ok: false, error: msg }; };
+  try {
+    const people = (await db.prepare("SELECT person_id, display_name, schedule_name FROM people WHERE status != 'archived'").all()).results || [];
+    const sig = schedNamesSig(people);
+    const hr = await env.SCHED.fetch(SCHED_HOST + '/health', { redirect: 'manual', signal: AbortSignal.timeout(10000) });
+    if (hr.status !== 200) return fail('health ' + hr.status);
+    const health = await hr.json();
+    const gen = sStr(health && health.generated_at, 20);
+    const have = await db.prepare('SELECT generated_at FROM schedule_view WHERE id = 1').first();
+    if (have && have.generated_at === gen && st.names_sig === sig) { await db.prepare('UPDATE schedule_status SET last_ok = ?, last_error = NULL WHERE id = 1').bind(tryAt).run(); return { ok: true, skipped: 'same' }; }
+    // The key goes only to this one address. A redirect is refused, so the key is never sent anywhere else.
+    const r = await env.SCHED.fetch(SCHED_HOST + '/schedule.json', { headers: { 'X-API-Key': env.SCHED_API_KEY }, redirect: 'manual', signal: AbortSignal.timeout(15000) });
+    if (r.status !== 200) return fail('schedule ' + r.status);
+    const len = Number(r.headers.get('content-length') || 0); if (len > SCHED_MAX_BYTES) return fail('schedule too big');
+    const text = await r.text(); if (text.length > SCHED_MAX_BYTES) return fail('schedule too big');
+    let feed; try { feed = JSON.parse(text); } catch (e) { return fail('schedule is not JSON'); }
+    let t; try { t = schedTrim(feed, people, pacDate(now)); } catch (e) { return fail(e.message); }
+    const stmts = [db.prepare('INSERT INTO schedule_view (id, generated_at, pulled_at, data) VALUES (1, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET generated_at = excluded.generated_at, pulled_at = excluded.pulled_at, data = excluded.data').bind(t.view.generated_at, tryAt, JSON.stringify(t.view)),
+      db.prepare('DELETE FROM schedule_mine')];   // a cache of the feed, rebuilt each pull; not a record
+    for (const [pid, list] of Object.entries(t.mine)) stmts.push(db.prepare('INSERT INTO schedule_mine (person_id, generated_at, data) VALUES (?, ?, ?)').bind(pid, t.view.generated_at, JSON.stringify(list)));
+    stmts.push(db.prepare('UPDATE schedule_status SET last_ok = ?, last_error = NULL, generated_at = ?, names_sig = ? WHERE id = 1').bind(tryAt, t.view.generated_at, sig));
+    await db.batch(stmts);
+    return { ok: true, pulled: true, generated_at: t.view.generated_at };
+  } catch (e) { return fail(e && e.name === 'TimeoutError' ? 'timed out' : (e && e.message) || 'error'); }
+}
+
+async function scheduleRoute(request, env, db, path, m, me, tok) {
+  await ensureSchedule(db);
+  if (path === '/api/schedule/v1/days' && m === 'GET') {
+    let v = await db.prepare('SELECT * FROM schedule_view WHERE id = 1').first();
+    if (!v) { await schedPull(env, db, { force: true }); v = await db.prepare('SELECT * FROM schedule_view WHERE id = 1').first(); }
+    const st = await db.prepare('SELECT last_ok, last_error FROM schedule_status WHERE id = 1').first();
+    if (!v) return json(request, 200, { ready: false, message: env.SCHED_API_KEY ? 'The schedule is not available yet. Try again later.' : 'The schedule is not set up yet.' });
+    const u = new URL(request.url);
+    const today = pacDate(Date.now());
+    const from = /^\d{4}-\d{2}-\d{2}$/.test(u.searchParams.get('from') || '') ? u.searchParams.get('from') : today;
+    const n = Math.min(14, Math.max(1, parseInt(u.searchParams.get('n') || '7', 10) || 7));
+    const data = JSON.parse(v.data);
+    const myName = me.schedule_name ? schedName(me.schedule_name) : null;
+    const days = [];
+    const d0 = new Date(from + 'T12:00:00Z');
+    for (let i = 0; i < n; i++) {
+      const d = new Date(d0); d.setUTCDate(d.getUTCDate() + i); const k = d.toISOString().slice(0, 10);
+      const day = data.days[k];
+      if (!day) { days.push({ date: k, missing: true }); continue; }
+      const units = {};
+      for (const un of SCHED_UNITS) units[un] = (day.units[un] || []).map(r => ({ seat: r[0], label: (data.units[un].seats || {})[r[0]] || r[0], person: r[1], start: r[2], end: r[3], trade: r[4] === 'trade', trade_for: r[5] || null, you: !!myName && schedName(r[1]) === myName }));
+      const e51 = new Set(units.E51.map(r => schedName(r.person))).size;
+      days.push({ date: k, dow: day.dow, shift: day.shift, units, off: day.off.map(o => ({ person: o[0], start: o[1], end: o[2], kind: o[3], you: !!myName && schedName(o[0]) === myName })), e51: { people: e51, min: SCHED_E51_MIN } });
+    }
+    const ageH = (Date.now() - schedGenMs(v.generated_at)) / 36e5;
+    return json(request, 200, { ready: true, generated_at: v.generated_at, stale: ageH > 24, pull_failed: !!(st && st.last_error), today, units: Object.fromEntries(SCHED_UNITS.map(k => [k, data.units[k].name])), order: SCHED_UNITS, days, linked: !!myName, range: { first: Object.keys(data.days).sort()[0], last: Object.keys(data.days).sort().pop() } });
+  }
+  if (path === '/api/schedule/v1/mine' && m === 'GET') {
+    let r = await db.prepare('SELECT * FROM schedule_mine WHERE person_id = ?').bind(me.person_id).first();
+    if (!r && me.schedule_name) {
+      // A schedule name was just set: rebuild the lists now instead of at the next check (at most once a minute).
+      const st = await db.prepare('SELECT names_sig, last_try FROM schedule_status WHERE id = 1').first();
+      const people = (await db.prepare("SELECT person_id, display_name, schedule_name FROM people WHERE status != 'archived'").all()).results || [];
+      if (st && st.names_sig !== schedNamesSig(people) && (!st.last_try || Date.now() - Date.parse(st.last_try) > 60000)) {
+        await schedPull(env, db, { force: true });
+        r = await db.prepare('SELECT * FROM schedule_mine WHERE person_id = ?').bind(me.person_id).first();
+      }
+    }
+    const today = pacDate(Date.now());
+    const list = r ? JSON.parse(r.data).filter(x => x[0] >= today).slice(0, 40).map(x => ({ date: x[0], dow: x[1], unit: x[2], unit_name: x[3], seat: x[4], start: x[5], end: x[6], trade: x[7] === 'trade' })) : [];
+    return json(request, 200, { linked: !!me.schedule_name, shifts: list, generated_at: r ? r.generated_at : null });
+  }
+  return say(request, 404, 'This address is not in the app.');
+}
+// =================== END SCHEDULE MODULE ===================
+
 async function route(request, env, url) {
   const db = env.DB; await ensureSchema(db);
   const path = url.pathname.replace(/\/+$/, '');
@@ -945,6 +1127,7 @@ async function route(request, env, url) {
 
   if (path.startsWith('/api/drills/v1/')) return drillsRoute(request, env, db, path, m, me, actor, R, tok);
   if (path.startsWith('/api/taskbook/v1/')) return taskbookRoute(request, env, db, path, m, me, actor, tok);
+  if (path.startsWith('/api/schedule/v1/')) return scheduleRoute(request, env, db, path, m, me, tok);
 
   // The people list: officers see everyone; nobody else sees this list.
   if (path === '/api/core/v1/people' && m === 'GET') {
@@ -1062,5 +1245,9 @@ export default {
       console.log('error', e && e.stack || e);
       return say(request, 500, 'The server did not complete this. Try again.');
     }
+  },
+  // The timer: check the schedule feed (every 30 minutes at most).
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(schedPull(env, env.DB).then(r => { if (!r.ok) console.log('schedule pull', r.error); }));
   }
 };
