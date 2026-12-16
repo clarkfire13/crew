@@ -19,8 +19,8 @@ const b64u = b => Buffer.from(b).toString('base64url');
 async function token(who) { const now = Math.floor(Date.now() / 1000); const d = b64u(JSON.stringify({ alg: 'ES256', kid: 'k1' })) + '.' + b64u(JSON.stringify(Object.assign({ iss: 'ncems-id', aud: 'fd13', iat: now, exp: now + 3600, auth_time: now }, who)));
   return d + '.' + b64u(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, kp.privateKey, new TextEncoder().encode(d))); }
 const PEOPLE = { admin: { sub: 'oid-admin', name: 'Alex Admin', email: 'a.admin@example.org' }, vol: { sub: 'oid-vol', name: 'Val Volunteer', email: 'v.vol@example.org' }, new: { sub: 'oid-new', name: 'Nico New', email: 'n.new@example.org' } };
-const FAKE_SIGNIN = who => `window.NCEMSSignIn={_c:null,init(o){this._c=o;setTimeout(async()=>{const r=await o.onSignedIn({});if(r&&r.pending){const d=document.createElement('div');d.id='pending';d.textContent=r.title+': '+r.text;document.body.append(d);}},0)},
-  getToken(){return Promise.resolve(${JSON.stringify('__TOKEN__')})},setTheme(){},lock(){this._c.onLocked()},signOut(){this._c.onSignedOut('signout')},changePin(){return Promise.resolve(false)},session(){return null}};`;
+const FAKE_SIGNIN = who => `window.NCEMSSignIn={_c:null,_live:false,_w:[],init(o){this._c=o;setTimeout(async()=>{const r=await o.onSignedIn({token:'__TOKEN__'});if(r&&r.pending){const d=document.createElement('div');d.id='pending';d.textContent=r.title+': '+r.text;document.body.append(d);return;}this._live=true;this._w.forEach(f=>f('__TOKEN__'));this._w=[];},0)},
+  getToken(){return this._live?Promise.resolve('__TOKEN__'):new Promise(r=>this._w.push(r))},setTheme(){},lock(){this._c.onLocked()},signOut(){this._c.onSignedOut('signout')},changePin(){return Promise.resolve(false)},session(){return null}};`;
 const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', png: 'image/png', woff2: 'font/woff2' };
 
 const b = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
@@ -40,7 +40,7 @@ async function open(whoKey, hash, width = 1440, height = 900, dark = false) {
         const h = {}; r.headers.forEach((v, k) => h[k] = v); return req.respond({ status: r.status, headers: h, body: Buffer.from(await r.arrayBuffer()) });
       }
       if (u.host === 'crew.clarkfire13.org') {
-        if (u.pathname === '/signin/ncems-signin.js') return req.respond({ status: 200, contentType: 'text/javascript', body: FAKE_SIGNIN().replace('__TOKEN__', tok) });
+        if (u.pathname === '/signin/ncems-signin.js') return req.respond({ status: 200, contentType: 'text/javascript', body: FAKE_SIGNIN().replaceAll('__TOKEN__', tok) });
         const f = u.pathname === '/' ? '/index.html' : u.pathname; const ext = f.split('.').pop();
         return req.respond({ status: 200, contentType: TYPES[ext] || 'application/octet-stream', body: readFileSync(ROOT + f) });
       }

@@ -105,7 +105,7 @@ button.f-row:hover{background:var(--ground)}
 'use strict';
 // Fire District 13 Crew — the page. Every permission is checked by the Worker (fd13-api). This page only hides buttons.
 // Rules: CLAUDE.md. Words: WORDS.md. Nothing about a person is kept on the device: records live in memory only.
-const VERSION = '0.2.0';
+const VERSION = '0.2.1';
 const API = 'https://fd13-api.d-langdon.workers.dev';
 const CLIENT_ID = '3651d91e-ea1b-4f3e-9c26-21b822d27ddf';
 
@@ -163,9 +163,9 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme
 applyTheme();
 
 // ---------------------------------------------------------------- talking to the Worker
-async function api(method, path, body) {
-  let token;
-  try { token = await NCEMSSignIn.getToken(); } catch (e) { return { s: 401, j: { error: 'Sign in again.' } }; }
+async function api(method, path, body, useToken) {
+  let token = useToken;   // during onSignedIn the token comes from the session; getToken() waits until onSignedIn has finished
+  if (!token) try { token = await NCEMSSignIn.getToken(); } catch (e) { return { s: 401, j: { error: 'Sign in again.' } }; }
   let r;
   try { r = await fetch(API + path, { method, headers: Object.assign({ Authorization: 'Bearer ' + token }, body ? { 'Content-Type': 'application/json' } : {}), body: body ? JSON.stringify(body) : undefined, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer' }); }
   catch (e) { return { s: 0, j: { error: 'The app cannot reach the server. Check the connection. Then try again.' } }; }
@@ -392,8 +392,8 @@ async function download(what) {
 // ---------------------------------------------------------------- sign-in (the shared ncems-id sign-in; this page does not change it)
 NCEMSSignIn.init({
   app: 'fd13', clientId: CLIENT_ID, appName: 'Fire District 13 Crew', logo: 'badge-fd13.png', fonts: false, theme: theme(),
-  async onSignedIn() {
-    const r = await api('GET', '/api/core/v1/me');
+  async onSignedIn(session) {
+    const r = await api('GET', '/api/core/v1/me', null, session && session.token);
     if (r.s === 200) { S = { me: r.j.me, can: r.j.can, waiting: r.j.waiting || 0, people: null, signins: null }; render(); return; }
     if (r.s === 403 && r.j.pending) return { pending: true, title: 'Almost there', text: 'An officer needs to approve you. Ask the Training Officer.' };
     if (r.s === 401 && r.j.code === 'microsoft-needed') return { microsoft: true, text: 'Sign in with Microsoft again.' };
