@@ -153,24 +153,24 @@ button.tb-row:hover{background:var(--ground)}.tb-row:focus-visible{outline:2px s
 .sc-pick{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
 .sc-src{margin-left:auto;color:var(--muted);font-size:14px}
 .sc-warn{margin-bottom:14px}
-.sc-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.sc-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .sc-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px 18px 16px}
 .sc-card h2{font:700 30px/1 var(--head);margin:0 0 4px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
-.sc-ln{display:grid;grid-template-columns:110px 1fr;gap:10px;align-items:center;min-height:54px}
+.sc-ln{display:grid;grid-template-columns:110px minmax(0,1fr);overflow-wrap:anywhere;gap:10px;align-items:center;min-height:54px}
 .sc-ln .l{font-size:13px;color:var(--muted)}.sc-ln .n{font-size:20px;font-weight:500}.sc-ln .n.me{font-weight:700}.sc-ln .s{font-size:13px;color:var(--muted)}
 .sc-empty{color:var(--muted);font-size:15px;padding:16px 0}
 .sc-ok{font:600 13px var(--body);color:var(--green)}.sc-low{font:600 13px var(--body);color:var(--amber)}
 .sc-off{color:var(--muted);font-size:15px;margin:12px 0 22px}.sc-off b{color:var(--ink);font-weight:500}
 .sc-h{font:700 22px var(--head);margin:18px 0 10px}
-.sc-week{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+.sc-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
 .sc-wd{background:var(--surface);border:1px solid var(--border);border-radius:8px;overflow:hidden}
 .sc-wh{display:block;width:100%;text-align:left;border:0;background:none;color:var(--ink);font:600 14px var(--body);padding:8px 10px;border-bottom:1px solid var(--border);cursor:pointer}
 .sc-wd.t .sc-wh{background:var(--amber-bg);color:var(--amber)}
-.sc-wr{display:grid;grid-template-columns:34px 1fr;gap:6px;padding:7px 10px;border-bottom:1px solid var(--border);font-size:14px;min-height:56px}
+.sc-wr{display:grid;grid-template-columns:34px minmax(0,1fr);overflow-wrap:anywhere;gap:6px;padding:7px 10px;border-bottom:1px solid var(--border);font-size:14px;min-height:56px}
 .sc-wr:last-child{border-bottom:0}.sc-wr .u{font-weight:700;font-size:13px}.sc-wr .q{color:var(--muted)}
 .sc-note{color:var(--muted);font-size:14px;margin-top:14px}
 @media (max-width:759px){
-  .sc-cards{grid-template-columns:1fr}.sc-src{margin-left:0;width:100%}.sc-date{font-size:26px}
+  .sc-cards{grid-template-columns:minmax(0,1fr)}.sc-src{margin-left:0;width:100%}.sc-date{font-size:26px}
 
   .tb-big{grid-template-columns:1fr;gap:12px}.tb-pct{font-size:60px}.tb-pl{display:none}
   .tb-strip{grid-template-columns:1fr;gap:12px}.tb-sm br{display:none}.tb-sm{font-size:12px}
@@ -206,7 +206,7 @@ button.tb-row:hover{background:var(--ground)}.tb-row:focus-visible{outline:2px s
 'use strict';
 // Fire District 13 Crew — the page. Every permission is checked by the Worker (fd13-api). This page only hides buttons.
 // Rules: CLAUDE.md. Words: WORDS.md. Nothing about a person is kept on the device: records live in memory only.
-const VERSION = '0.5.0';
+const VERSION = '0.5.1';
 const API = 'https://fd13-api.d-langdon.workers.dev';
 const CLIENT_ID = '3651d91e-ea1b-4f3e-9c26-21b822d27ddf';
 

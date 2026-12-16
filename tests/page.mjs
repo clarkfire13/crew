@@ -15,7 +15,7 @@ function makeD1() { const db = new DatabaseSync(':memory:'); const st = (sql, a 
 const kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
 const pub = await crypto.subtle.exportKey('jwk', kp.publicKey);
 // A stand-in schedule API with a made-up feed for the fire rigs.
-const SCHED_FEED = (() => { const days = {}; const names = [['Tenant, Lee', 'Val Volunteer'], ['Pat Partner', 'Kim Rivers'], ['Tenant, Lee', 'Jo Ortiz', 'Val Volunteer']];
+const SCHED_FEED = (() => { const days = {}; const names = [['Tenant, Lee', 'Val Volunteer'], ['Pat Partner', 'Kim Rivers'], ['Tenant, Lee', 'Jo Ortiz', 'Val Volunteer', 'Connor O\'Donnell-Fieldhouse', 'Wala Ben Abdallah-Longname']];
   for (let i = -2; i < 20; i++) { const d = new Date(Date.UTC(2027, 2, 31 + i, 12)); const k = d.toISOString().slice(0, 10); const n = names[(i + 3) % 3];
     days[k] = { dow: d.toUTCString().slice(0, 3), shift: 'ABC'[(i + 30) % 3], units: { E51: n.map((p, j) => ({ seat_id: j ? 'E51.V' + j : 'E51.LT', person: p, start: '07:30', end: '07:30', status: 'filled', origin: i === 0 && j === 1 ? 'trade' : 'rotation' })), E52: i === 3 ? [{ seat_id: 'E52.V1', person: 'Sam Hill', start: '07:30', end: '07:30', status: 'filled' }] : [], E50: [{ seat_id: 'E50.V1', person: '', status: 'open' }],
       M52: [{ seat_id: 'M52.C1', person: 'Lee Tenant', start: '07:30', end: '07:30', status: 'filled' }] },
@@ -233,6 +233,9 @@ await test('Schedule: it opens first, shows Engine 51 with a trade, "You", time 
   ok(!t.includes('SECRET'), 'reason shown'); ok(t.includes('from Aladtec'), 'no source time');
   await p.screenshot({ path: ROOT + '/tests/out/schedule-desktop.png' });
   await p.keyboard.press('ArrowRight'); await wait(500); ok((await text(p)).includes('Kim Rivers'), 'arrow key did not move a day'); await p.close();
+});
+await test('Schedule: no sideways scroll on computer widths, even with long names', async () => {
+  for (const w of [1024, 1280, 1860]) { const p = await open('sup', '#/schedule', w, 900); await wait(400); const sw = await p.evaluate(() => document.documentElement.scrollWidth); ok(sw <= w, w + ' scrolls to ' + sw); await p.close(); }
 });
 await test('Schedule: on a phone, one column and no week ahead; a person not linked sees no "You"', async () => {
   const p = await open('bea', '#/schedule', 393, 852); await wait(500); const t = await text(p); ok(t.includes('Engine 51') && !t.includes('The week ahead') && !/\nYou\n/.test(t) && !t.includes('My next shifts'), JSON.stringify(t.slice(0, 600)));
