@@ -1,0 +1,18 @@
+// Cloudflare deploys the fd13-api Worker from this file when the repository is pushed (Workers Builds).
+// This file is the record of what the Worker is connected to. Nothing in it is a password or a key.
+// ADMIN_OIDS (the first administrators) is a Cloudflare variable. It is not in this file, and a deploy keeps it.
+{
+  "name": "fd13-api",
+  "main": "../../fd13-worker.js",
+  "compatibility_date": "2026-10-15",
+  "workers_dev": true,
+  "keep_vars": true,
+  "no_bundle": true,
+  "observability": { "enabled": true },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "fd13", "database_id": "2de2ddb5-a534-4bc3-8c0f-a9a5d16b66a5" }
+  ],
+  "services": [
+    { "binding": "ID", "service": "ncems-id" }
+  ]
+}

@@ -1,0 +1,33 @@
+# How this app is built (read this first)
+
+This file is for any Claude that works on this repository, in any person's chat.
+The full rules are in the handoff package: `00-START-HERE-how-we-build.md` and `design/DESIGN-LANGUAGE.md`.
+These are the rules that you must never break.
+
+## Security
+1. This repository is public. Do not put passwords, keys, tokens or secrets in any file.
+2. Do not put real people's names, emails, member numbers, attendance or certificates in any file. Names live in the database.
+3. Every permission is checked in `fd13-worker.js`. The page only hides buttons.
+4. Sign-in is the shared ncems-id sign-in (app key `fd13`). Do not change `signin/ncems-signin.js`. Do not build a sign-in.
+5. A token proves who a person is. It does not make them a member. Find the person by the Microsoft id (`oid`).
+6. Refuse tokens from a shared computer (`shared: true`) on every route except the attendance routes. Never accept one on an administrator route.
+7. Take the name on a record from the token or the database. Never take it from the request body.
+8. Nothing is deleted. A correction is a void with a reason. Every write adds a row to `audit_log`.
+9. Allow CORS only for `https://crew.clarkfire13.org`.
+10. If a change touches sign-in, data storage, secrets or anything public, stop. Check it twice. Tell the person what could go wrong, in plain words.
+
+## Shipping
+1. Run `node tests/run.mjs` before every push. All tests must pass.
+2. Add a test for each new rule. Write it as a sentence. Include the hostile cases: wrong person, wrong role, another person's record, a replayed request, two taps at once.
+3. Increase `VERSION` in `fd13-worker.js` and in `index.html` for each release.
+4. A push to `main` updates the live app (GitHub Pages) and the live Worker (Cloudflare Workers Builds).
+5. Add a row to the security register (`FD13_App_Security.md`, in Derek's Operations folder) for each release.
+
+## Design and words
+1. Show a picture of each new screen and get a yes before you write its code.
+2. Chief Andrus chose the colours and fonts: fire red `#a3161a` for the brand only; status colours green `#1f6f43`, amber `#8a5a00`, red `#c8372d`, grey `#e9ecf1`; Barlow Condensed for headings, Inter for text, IBM Plex Mono for IDs, hours and dates.
+3. Write all text in Simplified Technical English. Use the terms in `WORDS.md`. Add a term to `WORDS.md` before you use it.
+
+## Who decides
+- Chief Andrus decides what the modules do.
+- Derek Langdon decides how the app is built. Changes to Cloudflare settings, the sign-in (ncems-id) or the web address go through Derek.
