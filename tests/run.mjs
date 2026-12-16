@@ -166,6 +166,16 @@ test('The name on a record comes from the token, not from the request', async ()
   const a = env.DB.raw.prepare("SELECT actor_oid FROM audit_log WHERE action = 'core.person.created'").get(); eq(a.actor_oid, 'oid-admin');
 });
 
+test('An administrator can set the name as Aladtec writes it', async () => {
+  await call('GET', '/api/core/v1/me', ADMIN); const p = (await call('POST', '/api/core/v1/people', ADMIN, { display_name: 'Mike Wagner', schedule_name: 'Michael Wagner' })).j.person;
+  eq(p.schedule_name, 'Michael Wagner');
+});
+test('The export starts with a byte order mark so Excel reads it correctly', async () => {
+  await call('GET', '/api/core/v1/me', ADMIN);
+  const r = await worker.fetch(new Request('https://x/api/core/v1/export/people', { headers: { Origin: ORIGIN, Authorization: 'Bearer ' + await token(ADMIN) } }), env);
+  const b = new Uint8Array(await r.arrayBuffer()); ok(b[0] === 0xef && b[1] === 0xbb && b[2] === 0xbf, 'no BOM');
+});
+
 let pass = 0, failN = 0;
 for (const [name, fn] of tests) { fresh(); try { await fn(); pass++; console.log('PASS  ' + name); } catch (e) { failN++; console.log('FAIL  ' + name + '\n      ' + e.message); } }
 console.log('\n' + pass + ' passed, ' + failN + ' failed');

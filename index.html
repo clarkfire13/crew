@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f3f3f1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://fd13-api.d-langdon.workers.dev https://ncems-id.d-langdon.workers.dev https://login.microsoftonline.com; frame-src https://login.microsoftonline.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>Fire District 13 Crew</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="FD13 Crew">
+<link rel="stylesheet" href="fd13-signin-theme.css">
+<style>
+@font-face{font-family:"FD13 Inter";src:url(fonts/inter-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"FD13 Inter";src:url(fonts/inter-latin-500-normal.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"FD13 Inter";src:url(fonts/inter-latin-600-normal.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:"FD13 Barlow";src:url(fonts/barlow-condensed-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"FD13 Plex";src:url(fonts/ibm-plex-mono-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"FD13 Plex";src:url(fonts/ibm-plex-mono-latin-500-normal.woff2) format("woff2");font-weight:500;font-display:swap}
+:root{--ground:#f3f3f1;--surface:#fff;--raised:#ebeae6;--border:#e2e0dc;--ink:#141414;--muted:#5f5d5a;--brand:#a3161a;
+  --green:#1f6f43;--green-bg:#e3f1e8;--amber:#8a5a00;--amber-fill:#d79a1c;--amber-bg:#fdf1cf;--red:#c8372d;--red-bg:#fbecea;--grey:#e9ecf1;
+  --scrim:rgba(20,20,20,.28);--body:"FD13 Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--head:"FD13 Barlow","Arial Narrow",sans-serif;--mono:"FD13 Plex",ui-monospace,monospace}
+html.fd13-dark{--ground:#111;--surface:#191919;--raised:#242424;--border:#2c2c2c;--ink:#f1f0ee;--muted:#a3a19d;--green:#3fae66;--green-bg:#16291d;
+  --amber:#e3ac3a;--amber-bg:#3a2f10;--red:#e0574c;--red-bg:#2e1715;--grey:#262d38;--scrim:rgba(0,0,0,.55)}
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{background:var(--ground);color:var(--ink);font:16px/1.5 var(--body);-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent;cursor:pointer}
+[hidden]{display:none!important}
+.f-app{display:flex;min-height:100vh}
+.f-rail{width:116px;flex:none;display:flex;flex-direction:column;align-items:center;padding:14px 8px;gap:4px;border-right:1px solid var(--border);position:sticky;top:0;height:100vh}
+.f-rail .f-badge{width:52px;height:52px;margin-bottom:14px}
+.f-ri{width:100px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;border-radius:12px;color:var(--muted);font-size:14px;font-weight:500;position:relative;background:none;border:0;text-decoration:none}
+.f-ri svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:1.6}
+.f-ri[aria-current=page]{background:var(--raised);color:var(--ink)}
+.f-ri:focus-visible,.f-btn:focus-visible,.f-row:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.f-ct{position:absolute;top:6px;right:24px;background:var(--ink);color:var(--surface);font-size:12px;font-weight:600;min-width:20px;height:20px;padding:0 5px;border-radius:10px;display:grid;place-items:center}
+.f-sp{flex:1}
+.f-ini{width:36px;height:36px;border-radius:50%;background:#e6e0f5;color:#3b2f66;display:grid;place-items:center;font-size:13px;font-weight:600;margin:8px 0}
+.f-ver{font:13px var(--mono);color:var(--muted)}
+.f-main{flex:1;min-width:0;padding:22px 32px 40px}
+.f-top{display:flex;align-items:center;gap:16px;margin-bottom:4px;flex-wrap:wrap}
+h1.f-h1{font:700 40px/1 var(--head);margin:0}
+.f-sub{color:var(--muted);font-size:15px;margin:4px 0 18px}
+.f-btn{height:44px;padding:0 20px;border-radius:999px;border:0;font-weight:500;font-size:16px;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;gap:8px}
+.f-pri{background:var(--ink);color:var(--surface)}.f-sec{background:var(--raised);color:var(--ink)}
+.f-txt{background:none;color:var(--ink);text-decoration:underline;text-underline-offset:3px}.f-del{background:none;color:var(--red)}
+.f-sm{height:34px;padding:0 14px;font-size:14px}
+.f-btn:disabled{opacity:.5;cursor:default}
+.f-card{background:var(--surface);border:1px solid var(--border);border-radius:8px;margin-bottom:16px}
+.f-rev{border-left:4px solid var(--amber-fill)}
+.f-ch{display:flex;align-items:baseline;gap:12px;padding:14px 20px 8px;flex-wrap:wrap}
+.f-ch h2{font:700 24px/1.1 var(--head);margin:0}.f-ch .f-note{color:var(--muted);font-size:14px}
+.f-row{display:flex;align-items:center;gap:14px;padding:12px 20px;border-top:1px solid var(--border);background:none;border-left:0;border-right:0;border-bottom:0;width:100%;text-align:left}
+button.f-row:hover{background:var(--ground)}
+.f-av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:600;flex:none;color:#2a2a2a}
+.f-t{flex:1;min-width:0}.f-n{font-weight:500}.f-g{color:var(--muted);font-size:14px;overflow-wrap:anywhere}
+.f-cols{display:grid;grid-template-columns:minmax(150px,1.6fr) 1fr .6fr 1.2fr 1.4fr 1.2fr;gap:12px;width:100%;align-items:center}
+.f-head{font-weight:600;font-size:13px;color:var(--muted);padding:8px 20px}
+.f-ok{color:var(--green)}.f-wait{color:var(--muted)}
+.f-empty{padding:16px 20px 20px;color:var(--muted)}
+.f-sw{display:inline-flex;background:var(--raised);border-radius:999px;padding:4px}
+.f-sw button{border:0;background:none;font-weight:500;font-size:15px;padding:7px 16px;border-radius:999px;color:var(--muted)}
+.f-sw button[aria-pressed=true]{background:var(--surface);color:var(--ink);box-shadow:0 0 0 1px var(--border)}
+.f-bar{display:none}
+.f-scrim{position:fixed;inset:0;background:var(--scrim);z-index:40}
+.f-panel{position:fixed;top:0;right:0;bottom:0;width:min(560px,100%);background:var(--surface);z-index:41;display:flex;flex-direction:column;box-shadow:-8px 0 24px rgba(0,0,0,.12)}
+.f-ph{display:flex;align-items:flex-start;gap:12px;padding:20px 24px 12px;border-bottom:1px solid var(--border)}
+.f-ph h2{font:700 28px/1.1 var(--head);margin:0}.f-ph .f-g{margin-top:4px}
+.f-pb{flex:1;overflow-y:auto;padding:16px 24px 24px}
+.f-pf{padding:14px 24px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--border);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.f-close{width:44px;height:44px;border-radius:50%;border:0;background:var(--raised);display:grid;place-items:center;flex:none}.f-close svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8}
+.f-field{display:block;margin-bottom:14px}.f-field>span{display:block;font-size:14px;font-weight:500;margin-bottom:6px}
+.f-field input,.f-field select{width:100%;height:44px;border:1px solid var(--border);border-radius:8px;padding:0 12px;font:inherit;background:var(--surface);color:var(--ink)}
+.f-check{display:flex;gap:10px;align-items:center;min-height:44px}.f-check input{width:22px;height:22px}
+.f-sum{background:var(--raised);border-radius:8px;padding:12px 14px;margin-bottom:12px}.f-sum b{display:block;font-weight:600}.f-sum span{color:var(--muted);font-size:14px}
+.f-err{color:var(--red);font-size:14px;min-height:20px}
+.f-toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--ink);color:var(--surface);padding:10px 18px;border-radius:999px;font-size:15px;z-index:60;max-width:90%}
+.f-notice{background:var(--amber-bg);border:1px solid var(--amber-fill);border-radius:12px;padding:12px 16px;margin-bottom:16px;display:flex;align-items:center;gap:12px}
+.f-foot{color:var(--muted);font-size:13px;text-align:center;margin-top:28px;font-family:var(--mono)}
+.f-list li{margin:4px 0}
+@media (max-width:759px){
+  .f-rail{display:none}.f-main{padding:16px 16px calc(96px + env(safe-area-inset-bottom))}h1.f-h1{font-size:34px}
+  .f-bar{display:flex;position:fixed;left:0;right:0;bottom:0;height:calc(72px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:var(--surface);border-top:1px solid var(--border);z-index:30}
+  .f-bar .f-ri{flex:1;width:auto;font-size:13px;border-radius:0;padding:10px 2px}.f-bar .f-ri[aria-current=page]{background:none;color:var(--ink)}.f-bar .f-ct{right:calc(50% - 24px)}
+  .f-cols{grid-template-columns:1fr auto}.f-cols .f-hide{display:none}.f-head{display:none}
+  .f-panel{top:auto;left:0;width:100%;max-height:88vh;border-radius:16px 16px 0 0}
+  .f-row .f-btn{flex:none}.f-wrap{flex-wrap:wrap}.f-wrap .f-act{width:100%;display:flex;gap:8px;justify-content:flex-end}
+}
+</style>
+</head>
+<body>
+<noscript>This app needs JavaScript.</noscript>
+<div id="f-update" class="f-notice" hidden style="position:fixed;top:12px;left:12px;right:12px;z-index:50"><span class="f-t">A new version of the app is ready.</span><button class="f-btn f-pri f-sm" id="f-update-go" type="button">Update</button></div>
+<div class="f-app" id="f-app" hidden>
+  <nav class="f-rail" aria-label="Sections" id="f-rail"></nav>
+  <main class="f-main" id="f-main"></main>
+</div>
+<nav class="f-bar" aria-label="Sections" id="f-bar" hidden></nav>
+<div id="f-layer"></div>
+<script src="signin/ncems-signin.js"></script>
+<script>
+'use strict';
+// Fire District 13 Crew — the page. Every permission is checked by the Worker (fd13-api). This page only hides buttons.
+// Rules: CLAUDE.md. Words: WORDS.md. Nothing about a person is kept on the device: records live in memory only.
+const VERSION = '0.2.0';
+const API = 'https://fd13-api.d-langdon.workers.dev';
+const CLIENT_ID = '3651d91e-ea1b-4f3e-9c26-21b822d27ddf';
+
+// ---------------------------------------------------------------- small helpers
+function h(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v === true ? '' : v);
+  }
+  for (const k of kids.flat()) if (k !== null && k !== undefined && k !== false) e.append(k instanceof Node ? k : document.createTextNode(String(k)));
+  return e;
+}
+const $ = id => document.getElementById(id);
+const svg = d => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); s.innerHTML = d; return s; };   // fixed icon markup only, never data
+const ICON = {
+  drills: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  taskbook: '<path d="M5 4.5h10a3 3 0 0 1 3 3V20H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h10"/>',
+  people: '<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.3c2.5 0 4 1.5 4.5 4"/>',
+  night: '<path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z"/>',
+  settings: '<circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/>',
+  more: '<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',
+  close: '<path d="M6 6l12 12M18 6L6 18"/>'
+};
+let toastT;
+function toast(msg) { clearTimeout(toastT); const old = document.querySelector('.f-toast'); if (old) old.remove(); const t = h('div', { class: 'f-toast', role: 'status', text: msg }); document.body.append(t); toastT = setTimeout(() => t.remove(), 2200); }
+const initials = n => String(n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('');
+const TINTS = ['#fde3dc', '#dcefe2', '#dde7fb', '#f6e7c8', '#ebdff7', '#d8f0ef', '#f7dceb', '#e7ecd5'];
+const tint = s => { let x = 0; for (const c of String(s)) x = (x * 31 + c.charCodeAt(0)) >>> 0; return TINTS[x % TINTS.length]; };
+const WORD = {
+  member_type: { career: 'Career', volunteer: 'Volunteer', probationary: 'Probationary', other: 'Other' },
+  level: { basic: 'Basic Evaluator', super: 'Shift Supervisor', chief: 'Chief Officer' },
+  agency: { CCFD13: 'CCFD 13', NCEMS: 'NCEMS', both: 'CCFD 13 and NCEMS' }
+};
+function when(iso) {
+  const d = new Date(iso); if (isNaN(d)) return '';
+  const today = new Date(); const y = new Date(Date.now() - 864e5);
+  const t = d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false });
+  if (d.toDateString() === today.toDateString()) return 'today, ' + t;
+  if (d.toDateString() === y.toDateString()) return 'yesterday, ' + t;
+  return d.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short' }) + ', ' + t;
+}
+
+// ---------------------------------------------------------------- theme (a convenience: the only thing this device keeps)
+function theme() { try { return localStorage.getItem('fd13-theme') || 'auto'; } catch (e) { return 'auto'; } }
+function applyTheme() {
+  const t = theme(), dark = t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.classList.toggle('fd13-dark', dark);
+  document.querySelector('meta[name=theme-color]').setAttribute('content', dark ? '#111111' : '#f3f3f1');
+  if (window.NCEMSSignIn) NCEMSSignIn.setTheme(t);
+}
+function setTheme(t) { try { localStorage.setItem('fd13-theme', t); } catch (e) {} applyTheme(); }
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+applyTheme();
+
+// ---------------------------------------------------------------- talking to the Worker
+async function api(method, path, body) {
+  let token;
+  try { token = await NCEMSSignIn.getToken(); } catch (e) { return { s: 401, j: { error: 'Sign in again.' } }; }
+  let r;
+  try { r = await fetch(API + path, { method, headers: Object.assign({ Authorization: 'Bearer ' + token }, body ? { 'Content-Type': 'application/json' } : {}), body: body ? JSON.stringify(body) : undefined, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer' }); }
+  catch (e) { return { s: 0, j: { error: 'The app cannot reach the server. Check the connection. Then try again.' } }; }
+  let j = {}; try { j = await r.json(); } catch (e) {}
+  if (r.status === 401 && j.code === 'microsoft-needed') { toast('Sign in with Microsoft again to do this.'); }
+  return { s: r.status, j };
+}
+
+// ---------------------------------------------------------------- state (memory only)
+let S = null;   // { me, can, waiting, people, signins }
+function clearAll() {
+  S = null; closePanel();
+  $('f-main').textContent = ''; $('f-rail').textContent = ''; $('f-bar').textContent = '';
+  $('f-app').hidden = true; $('f-bar').hidden = true;
+}
+
+// ---------------------------------------------------------------- the frame
+const SECTIONS = [
+  { key: 'drills', label: 'Drills', icon: 'drills' },
+  { key: 'taskbook', label: 'Task book', icon: 'taskbook' },
+  { key: 'people', label: 'People', icon: 'people', show: () => S.can.officer, count: () => S.can.admin ? S.waiting : 0 }
+];
+function current() { const k = (location.hash.match(/^#\/([a-z]+)/) || [])[1]; return ['drills', 'taskbook', 'people', 'settings'].includes(k) ? k : 'drills'; }
+function navItem(sec, here) {
+  const n = sec.count ? sec.count() : 0;
+  return h('a', { class: 'f-ri', href: '#/' + sec.key, 'aria-current': here === sec.key ? 'page' : null },
+    svg(ICON[sec.icon]), sec.label, n ? h('span', { class: 'f-ct', 'aria-label': n + ' waiting', text: String(n) }) : null);
+}
+function drawFrame() {
+  const here = current(), vis = SECTIONS.filter(s => !s.show || s.show());
+  const rail = $('f-rail'); rail.textContent = '';
+  rail.append(h('img', { class: 'f-badge', src: 'badge-fd13.png', alt: 'Clark County Fire District 13' }));
+  vis.forEach(s => rail.append(navItem(s, here)));
+  rail.append(h('div', { class: 'f-sp' }),
+    h('button', { class: 'f-ri', type: 'button', onclick: () => setTheme(document.documentElement.classList.contains('fd13-dark') ? 'light' : 'dark') }, svg(ICON.night), 'Night'),
+    navItem({ key: 'settings', label: 'Settings', icon: 'settings' }, here),
+    h('div', { class: 'f-ini', title: S.me.display_name, text: initials(S.me.display_name) }),
+    h('div', { class: 'f-ver', text: 'v' + VERSION }));
+  const bar = $('f-bar'); bar.textContent = '';
+  vis.forEach(s => bar.append(navItem(s, here)));
+  bar.append(navItem({ key: 'settings', label: 'More', icon: 'more' }, here));
+  $('f-app').hidden = false; $('f-bar').hidden = false;
+}
+function page(title, sub, action) {
+  const m = $('f-main'); m.textContent = '';
+  m.append(h('div', { class: 'f-top' }, h('h1', { class: 'f-h1', text: title }), h('div', { class: 'f-sp' }), action || null));
+  if (sub) m.append(h('p', { class: 'f-sub', text: sub }));
+  return m;
+}
+function foot(m) { m.append(h('div', { class: 'f-foot', text: 'Fire District 13 Crew · v' + VERSION + ' · Clark County Fire District 13' })); }
+
+function render() {
+  if (!S) return;
+  closePanel();
+  drawFrame();
+  const k = current();
+  if (k === 'people' && S.can.officer) return renderPeople();
+  if (k === 'settings') return renderSettings();
+  if (k === 'taskbook') { const m = page('Task book', 'The probationary task book comes in a later version.'); foot(m); return; }
+  const m = page('Drill attendance', 'The drill tracker comes in the next version.'); foot(m);
+}
+window.addEventListener('hashchange', render);
+
+// ---------------------------------------------------------------- People (officers see it; only administrators change it)
+async function loadPeople() {
+  const calls = [api('GET', '/api/core/v1/people')];
+  if (S.can.admin) calls.push(api('GET', '/api/core/v1/signins'));
+  const [p, w] = await Promise.all(calls);
+  if (p.s !== 200) { toast(p.j.error || 'The app did not get the people list. Try again.'); return false; }
+  S.people = p.j.people || [];
+  if (w) { if (w.s === 200) { S.signins = w.j.waiting || []; S.waiting = S.signins.length; } else S.signins = null; }
+  return true;
+}
+let peopleTab = 'active';
+async function renderPeople() {
+  const m = page('People', 'Loading…'); if (!(await loadPeople()) || current() !== 'people') return;
+  drawFrame();
+  const active = S.people.filter(p => p.status !== 'archived'), admins = active.filter(p => p.admin).length;
+  page('People', 'Clark County Fire District 13 · ' + active.length + (active.length === 1 ? ' member · ' : ' members · ') + admins + (admins === 1 ? ' administrator' : ' administrators'),
+    S.can.admin ? h('button', { class: 'f-btn f-sec', type: 'button', onclick: () => personPanel(null), text: 'Add a person' }) : null);
+  const main = $('f-main');
+  if (S.can.admin && S.signins) {
+    const c = h('section', { class: 'f-card' + (S.signins.length ? ' f-rev' : '') },
+      h('div', { class: 'f-ch' }, h('h2', { text: 'Waiting for approval' }),
+        h('span', { class: 'f-note', text: S.signins.length ? (S.signins.length === 1 ? '1 person signed in. They cannot use the app until you approve them.' : S.signins.length + ' people signed in. They cannot use the app until you approve them.') : 'Nobody waits for approval.' })));
+    for (const s of S.signins) c.append(h('div', { class: 'f-row f-wrap' },
+      h('div', { class: 'f-av', style: 'background:' + tint(s.key), text: initials(s.name || s.email) }),
+      h('div', { class: 'f-t' }, h('div', { class: 'f-n', text: s.name || 'No name' }), h('div', { class: 'f-g', text: (s.email || 'No email address') + ' · First sign-in ' + when(s.first_at) })),
+      h('div', { class: 'f-act' },
+        h('button', { class: 'f-btn f-sec f-sm', type: 'button', onclick: () => dismiss(s), text: 'Not a member' }),
+        h('button', { class: 'f-btn f-pri f-sm', type: 'button', onclick: () => approvePanel(s), text: 'Approve' }))));
+    main.append(c);
+  }
+  const list = S.people.filter(p => peopleTab === 'archived' ? p.status === 'archived' : p.status !== 'archived');
+  const tabs = h('div', { class: 'f-sw', role: 'group', 'aria-label': 'Show' },
+    ...[['active', 'Active'], ['archived', 'Archived']].map(([k, l]) => h('button', { type: 'button', 'aria-pressed': String(peopleTab === k), onclick: () => { peopleTab = k; renderPeople(); }, text: l })));
+  const card = h('section', { class: 'f-card' }, h('div', { class: 'f-ch' }, h('h2', { text: 'Members' }), h('div', { class: 'f-sp' }), tabs));
+  card.append(h('div', { class: 'f-cols f-head' }, h('span', { text: 'Name' }), h('span', { class: 'f-hide', text: 'Type' }), h('span', { class: 'f-hide', text: 'Shift' }), h('span', { class: 'f-hide', text: 'Level' }), h('span', { class: 'f-hide', text: 'Access' }), h('span', { text: S.can.admin ? 'Sign-in' : '' })));
+  if (!list.length) card.append(h('div', { class: 'f-empty', text: peopleTab === 'archived' ? 'No person is archived.' : 'No members yet.' }));
+  for (const p of list) {
+    const access = [p.admin ? 'Administrator' : null, p.training_officer ? 'Training Officer' : null].filter(Boolean).join(', ') || 'Member';
+    const cells = [h('span', { class: 'f-n', text: p.display_name }), h('span', { class: 'f-hide', text: WORD.member_type[p.member_type] || '—' }), h('span', { class: 'f-hide', text: p.shift || '—' }),
+      h('span', { class: 'f-hide', text: WORD.level[p.level] || '—' }), h('span', { class: 'f-hide', text: access }),
+      S.can.admin ? h('span', { class: p.linked ? 'f-ok' : 'f-wait', text: p.linked ? 'Linked' : 'Waits for first sign-in' }) : h('span')];
+    card.append(S.can.admin ? h('button', { class: 'f-row', type: 'button', onclick: () => personPanel(p) }, h('div', { class: 'f-cols' }, ...cells)) : h('div', { class: 'f-row' }, h('div', { class: 'f-cols' }, ...cells)));
+  }
+  main.append(card); foot(main);
+}
+let busy = false;
+async function dismiss(s) {
+  if (busy) return; busy = true;
+  const r = await api('POST', '/api/core/v1/signins/dismiss', { key: s.key }); busy = false;
+  if (r.s === 200) { toast('Removed from the waiting list.'); renderPeople(); } else toast(r.j.error || 'The app did not save this. Try again.');
+}
+
+// ---------------------------------------------------------------- the side panel (bottom sheet on a phone)
+function closePanel() { $('f-layer').textContent = ''; document.removeEventListener('keydown', escClose); }
+function escClose(e) { if (e.key === 'Escape') closePanel(); }
+function panel(title, facts, body, footer) {
+  closePanel();
+  const p = h('div', { class: 'f-panel', role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
+    h('div', { class: 'f-ph' }, h('div', { class: 'f-t' }, h('h2', { text: title }), facts ? h('div', { class: 'f-g', text: facts }) : null),
+      h('button', { class: 'f-close', type: 'button', 'aria-label': 'Close', onclick: closePanel }, svg(ICON.close))),
+    h('div', { class: 'f-pb' }, body), footer ? h('div', { class: 'f-pf' }, footer) : null);
+  $('f-layer').append(h('div', { class: 'f-scrim', onclick: closePanel }), p);
+  document.addEventListener('keydown', escClose);
+  const first = p.querySelector('input,select'); if (first) first.focus();
+}
+const field = (label, input) => h('label', { class: 'f-field' }, h('span', { text: label }), input);
+function select(name, value, opts) { const s = h('select', { name }); for (const [v, l] of opts) { const o = h('option', { value: v, text: l }); if ((value || '') === v) o.selected = true; s.append(o); } return s; }
+const optsOf = (map, none) => [['', none]].concat(Object.entries(map));
+function personFieldsForm(p, opts) {
+  opts = opts || {};
+  const f = h('form', { onsubmit: e => e.preventDefault() });
+  if (!opts.noName) f.append(field('Name', h('input', { name: 'display_name', value: p.display_name || '', maxlength: 80, autocomplete: 'off', required: true })));
+  if (!opts.noEmail) f.append(field('Microsoft email address', h('input', { name: 'email', type: 'email', value: p.email || '', maxlength: 120, autocomplete: 'off', placeholder: 'name@northcountryems.org' })));
+  f.append(
+    field('Type', select('member_type', p.member_type, optsOf(WORD.member_type, 'Not set'))),
+    field('Shift', select('shift', p.shift, [['', 'None'], ['A', 'A'], ['B', 'B'], ['C', 'C'], ['X', 'X'], ['Y', 'Y']])),
+    field('Evaluator level', select('level', p.level, optsOf(WORD.level, 'Not an evaluator'))),
+    field('Agency', select('agency', p.agency, optsOf(WORD.agency, 'Not set'))),
+    field('Member number', h('input', { name: 'member_number', value: p.member_number || '', maxlength: 30, autocomplete: 'off' })),
+    field('Name as Aladtec writes it', h('input', { name: 'schedule_name', value: p.schedule_name || '', maxlength: 80, autocomplete: 'off' })),
+    h('label', { class: 'f-check' }, h('input', { type: 'checkbox', name: 'training_officer', checked: !!p.training_officer }), 'Training Officer'),
+    h('label', { class: 'f-check' }, h('input', { type: 'checkbox', name: 'admin', checked: !!p.admin }), 'Administrator'));
+  return f;
+}
+function formValues(f) {
+  const v = {};
+  for (const el of f.elements) { if (!el.name) continue; v[el.name] = el.type === 'checkbox' ? el.checked : (el.value.trim() || null); }
+  return v;
+}
+function personPanel(p) {
+  const isNew = !p; p = p || {};
+  const f = personFieldsForm(p); const err = h('div', { class: 'f-err', role: 'alert' });
+  const save = h('button', { class: 'f-btn f-pri', type: 'button', text: isNew ? 'Add the person' : 'Save' });
+  save.onclick = async () => {
+    if (busy) return; const v = formValues(f); if (!v.display_name) { err.textContent = 'Enter a name.'; return; }
+    busy = true; save.disabled = true; save.textContent = 'Saving…';
+    const r = isNew ? await api('POST', '/api/core/v1/people', v) : await api('POST', '/api/core/v1/people/' + p.person_id + '/update', v);
+    busy = false; save.disabled = false; save.textContent = isNew ? 'Add the person' : 'Save';
+    if (r.s === 200) { closePanel(); toast(isNew ? 'Added. The person is linked at their first sign-in.' : 'Saved.'); renderPeople(); } else err.textContent = r.j.error || 'The app did not save this. Try again.';
+  };
+  const extra = [];
+  if (!isNew) {
+    const arch = p.status === 'archived';
+    extra.push(h('div', { class: 'f-sp' }), h('button', { class: 'f-btn ' + (arch ? 'f-txt' : 'f-del'), type: 'button', text: arch ? 'Restore this person' : 'Archive this person',
+      onclick: async () => { if (busy) return; busy = true; const r = await api('POST', '/api/core/v1/people/' + p.person_id + '/update', { status: arch ? 'active' : 'archived' }); busy = false;
+        if (r.s === 200) { closePanel(); toast(arch ? 'Restored.' : 'Archived. The person cannot use the app.'); renderPeople(); } else err.textContent = r.j.error || 'The app did not save this. Try again.'; } }));
+  }
+  panel(isNew ? 'Add a person' : p.display_name, isNew ? 'Add a person before their first sign-in. The app links them by their Microsoft email address.' : (p.linked ? 'Linked to a Microsoft account' : 'Waits for first sign-in') + (p.status === 'archived' ? ' · Archived' : ''),
+    h('div', {}, isNew ? h('div', { class: 'f-sum' }, h('b', { text: 'Nothing is deleted.' }), h('span', { text: 'To remove a person later, archive them. Their records stay.' })) : null, f, err), [save].concat(extra));
+}
+function approvePanel(s) {
+  const unlinked = (S.people || []).filter(p => !p.linked && p.status !== 'archived');
+  const pick = select('person_id', '', [['', 'No. Make a new person record']].concat(unlinked.map(p => [p.person_id, p.display_name + (p.email ? ' (' + p.email + ')' : '')])));
+  const f = personFieldsForm({ display_name: s.name }, { noEmail: true }); const err = h('div', { class: 'f-err', role: 'alert' });
+  pick.onchange = () => { f.hidden = !!pick.value; };
+  const go = h('button', { class: 'f-btn f-pri', type: 'button', text: 'Approve' });
+  go.onclick = async () => {
+    if (busy) return; const body = pick.value ? { key: s.key, person_id: pick.value } : Object.assign({ key: s.key }, formValues(f));
+    busy = true; go.disabled = true; go.textContent = 'Saving…';
+    const r = await api('POST', '/api/core/v1/signins/approve', body); busy = false; go.disabled = false; go.textContent = 'Approve';
+    if (r.s === 200) { closePanel(); toast('Approved. ' + (s.name || 'The person') + ' can use the app now.'); renderPeople(); } else err.textContent = r.j.error || 'The app did not save this. Try again.';
+  };
+  panel('Approve ' + (s.name || 'this person'), (s.email || 'No email address') + ' · First sign-in ' + when(s.first_at),
+    h('div', {}, h('div', { class: 'f-sum' }, h('b', { text: 'Approve lets this person use the app.' }), h('span', { text: 'Check the name and the email address. They come from Microsoft.' })),
+      unlinked.length ? field('Is this a person you added before?', pick) : null, f, err), [go]);
+}
+
+// ---------------------------------------------------------------- Settings
+function renderSettings() {
+  const m = page('Settings', S.me.display_name + (S.me.email ? ' · ' + S.me.email : ''));
+  const t = theme();
+  m.append(h('section', { class: 'f-card' }, h('div', { class: 'f-ch' }, h('h2', { text: 'Display' })),
+    h('div', { class: 'f-row' }, h('div', { class: 'f-t f-n', text: 'Light or dark' }),
+      h('div', { class: 'f-sw', role: 'group', 'aria-label': 'Light or dark' }, ...[['auto', 'Device'], ['light', 'Light'], ['dark', 'Dark']].map(([k, l]) => h('button', { type: 'button', 'aria-pressed': String(t === k), onclick: () => { setTheme(k); renderSettings(); }, text: l }))))));
+  m.append(h('section', { class: 'f-card' }, h('div', { class: 'f-ch' }, h('h2', { text: 'Sign-in' })),
+    h('div', { class: 'f-row' }, h('div', { class: 'f-t' }, h('div', { class: 'f-n', text: 'Change PIN' }), h('div', { class: 'f-g', text: 'The new PIN works in all NCEMS apps.' })),
+      h('button', { class: 'f-btn f-sec f-sm', type: 'button', text: 'Change PIN', onclick: async () => { if (await NCEMSSignIn.changePin()) toast('PIN changed.'); } })),
+    h('div', { class: 'f-row' }, h('div', { class: 'f-t' }, h('div', { class: 'f-n', text: 'Sign out of this device' }), h('div', { class: 'f-g', text: 'Next time, sign in with Microsoft again.' })),
+      h('button', { class: 'f-btn f-del f-sm', type: 'button', text: 'Sign out', onclick: () => NCEMSSignIn.signOut() }))));
+  if (S.can.admin) {
+    const dl = (what, label) => h('div', { class: 'f-row' }, h('div', { class: 'f-t f-n', text: label }), h('button', { class: 'f-btn f-sec f-sm', type: 'button', text: 'Download', onclick: () => download(what) }));
+    m.append(h('section', { class: 'f-card' }, h('div', { class: 'f-ch' }, h('h2', { text: 'Download the records' }), h('span', { class: 'f-note', text: 'Administrators only. Each download is in the audit log.' })),
+      h('div', { class: 'f-row' }, h('div', { class: 'f-sum', style: 'margin:0;width:100%' }, h('b', { text: 'A download leaves the app.' }), h('span', { text: 'It goes to the Downloads folder of this computer. The PIN lock does not protect it. Keep it safe, and delete it when you are done.' }))),
+      dl('people', 'People (CSV)'), dl('audit_log', 'Audit log (CSV)')));
+  }
+  foot(m);
+}
+async function download(what) {
+  if (busy) return; busy = true;
+  try {
+    const token = await NCEMSSignIn.getToken();
+    const r = await fetch(API + '/api/core/v1/export/' + what, { headers: { Authorization: 'Bearer ' + token }, cache: 'no-store', credentials: 'omit' });
+    if (!r.ok) { let j = {}; try { j = await r.json(); } catch (e) {} toast(j.error || 'The app did not get the file. Try again.'); return; }
+    const blob = await r.blob(), url = URL.createObjectURL(blob), d = new Date();
+    const a = h('a', { href: url, download: 'FD13-' + what.replace('_', '-') + '-' + d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + '.csv' });
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+    toast('Saved to a file.');
+  } catch (e) { toast('The app did not get the file. Try again.'); } finally { busy = false; }
+}
+
+// ---------------------------------------------------------------- sign-in (the shared ncems-id sign-in; this page does not change it)
+NCEMSSignIn.init({
+  app: 'fd13', clientId: CLIENT_ID, appName: 'Fire District 13 Crew', logo: 'badge-fd13.png', fonts: false, theme: theme(),
+  async onSignedIn() {
+    const r = await api('GET', '/api/core/v1/me');
+    if (r.s === 200) { S = { me: r.j.me, can: r.j.can, waiting: r.j.waiting || 0, people: null, signins: null }; render(); return; }
+    if (r.s === 403 && r.j.pending) return { pending: true, title: 'Almost there', text: 'An officer needs to approve you. Ask the Training Officer.' };
+    if (r.s === 401 && r.j.code === 'microsoft-needed') return { microsoft: true, text: 'Sign in with Microsoft again.' };
+    return { pending: true, title: 'Something went wrong', text: r.j.error || 'The app cannot reach the server. Try again.' };
+  },
+  onLocked() { clearAll(); toast('Session expired — please log in again'); },
+  onSignedOut() { clearAll(); }
+});
+
+// ---------------------------------------------------------------- a new version (the page checks every 5 minutes)
+async function checkVersion() {
+  try { const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' }); const j = await r.json(); if (j && j.version && j.version !== VERSION) $('f-update').hidden = false; } catch (e) {}
+}
+$('f-update-go').onclick = () => location.reload();
+setInterval(checkVersion, 300000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkVersion(); });
+</script>
+</body>
+</html>

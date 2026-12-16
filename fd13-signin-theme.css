@@ -1,0 +1,10 @@
+/* The shared sign-in screens (signin/ncems-signin.js) in the Chief's colours. The sign-in file itself is not changed. Fonts are in index.html. */
+div[aria-label="NCEMS sign-in"]{
+  --ground:#f3f3f1;--surface:#fff;--raised:#ecebe8;--border:#e2e0dc;--text:#141414;--muted:#5f5d5a;--text2:#3a3836;
+  --hue:#a3161a;--tint:#f7e9e7;--pri:#141414;--on-pri:#fff;--negative:#c8372d;--neg-bg:#fbecea;
+  --led-bg:#f7e9e7;--led-line:#ecd2ce;--led-lb:#7d1a17;
+  --font:"FD13 Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+div[aria-label="NCEMS sign-in"][data-theme=dark]{
+  --ground:#111111;--surface:#191919;--raised:#202020;--border:#2c2c2c;--text:#f1f0ee;--muted:#a3a19d;--text2:#c6c4c0;
+  --hue:#e0574c;--tint:#2a1614;--pri:#f1f0ee;--on-pri:#111;--negative:#e0574c;--neg-bg:#2e1715;
+  --led-bg:#0b0b0b;--led-line:#0b0b0b;--led-lb:#e0574c}

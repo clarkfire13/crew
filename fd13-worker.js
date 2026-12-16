@@ -16,7 +16,7 @@
 //
 // No secrets are in this file. ADMIN_OIDS (a Cloudflare variable) names the first administrator(s).
 
-const VERSION = '0.1.0';
+const VERSION = '0.2.0';
 const APP = 'fd13';
 const ORIGINS = ['https://crew.clarkfire13.org'];
 const LEVELS = ['basic', 'super', 'chief'];
@@ -119,6 +119,9 @@ async function ensureSchema(db) {
     db.prepare(`CREATE INDEX IF NOT EXISTS audit_entity ON audit_log (entity, entity_id)`),
     db.prepare(`CREATE UNIQUE INDEX IF NOT EXISTS people_email ON people (email) WHERE email IS NOT NULL AND oid IS NULL`)
   ]);
+  // Columns added after the first release. Each one is added only if it is not there yet.
+  const cols = ((await db.prepare("PRAGMA table_info(people)").all()).results || []).map(c => c.name);
+  if (!cols.includes('schedule_name')) { try { await db.prepare('ALTER TABLE people ADD COLUMN schedule_name TEXT').run(); } catch (e) { if (!/duplicate/i.test(String(e.message))) throw e; } }
   schemaReady.add(db);
 }
 
@@ -133,7 +136,7 @@ function auditStmt(db, actor, module, entity, entityId, action, before, after) {
 // What a device may see about a person. Officers and admins see more; nobody else's record goes to a member.
 function publicPerson(p, full) {
   const o = { person_id: p.person_id, display_name: p.display_name, shift: p.shift, member_type: p.member_type, status: p.status, level: p.level, admin: !!p.admin, training_officer: !!p.training_officer };
-  if (full) Object.assign(o, { member_number: p.member_number, aladtec_id: p.aladtec_id, agency: p.agency, email: p.email, linked: !!p.oid, created_at: p.created_at, updated_at: p.updated_at });
+  if (full) Object.assign(o, { member_number: p.member_number, aladtec_id: p.aladtec_id, schedule_name: p.schedule_name || null, agency: p.agency, email: p.email, linked: !!p.oid, created_at: p.created_at, updated_at: p.updated_at });
   return o;
 }
 
@@ -197,7 +200,7 @@ function pick(v, list) { if (v === undefined) return undefined; if (v === null |
 function personFields(b) {
   const f = {};
   const s = (k, max) => { const v = clean(b[k], max); if (v !== undefined) f[k] = v; };
-  s('display_name', 80); s('member_number', 30); s('aladtec_id', 40);
+  s('display_name', 80); s('member_number', 30); s('aladtec_id', 40); s('schedule_name', 80);
   if (b.email !== undefined) { const e = clean(b.email, 120); if (e && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) throw fail('bad-value', 'The email address is not correct.'); f.email = e ? e.toLowerCase() : null; }
   for (const [k, list] of [['agency', AGENCIES], ['member_type', MEMBER_TYPES], ['shift', SHIFTS], ['level', LEVELS]]) { const v = pick(b[k], list); if (v instanceof Error) throw fail('bad-value', 'The ' + k.replace('_', ' ') + ' is not correct.'); if (v !== undefined) f[k] = v; }
   if (b.status !== undefined) { if (!STATUSES.includes(b.status)) throw fail('bad-value', 'The status is not correct.'); f.status = b.status; }
@@ -317,8 +320,8 @@ async function route(request, env, url) {
     const r = await db.prepare('SELECT * FROM ' + mm[1] + ' ORDER BY rowid').all();
     const rows = r.results || [];
     const cols = rows.length ? Object.keys(rows[0]) : [];
-    const cell = v => { if (v === null || v === undefined) return ''; let s = String(v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-    const csv = [cols.join(',')].concat(rows.map(row => cols.map(c => cell(row[c])).join(','))).join('\r\n');
+    const cell = v => { if (v === null || v === undefined) return ''; let s = String(v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u2028\u2029]/g, ' '); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+    const csv = '\ufeff' + [cols.join(',')].concat(rows.map(row => cols.map(c => cell(row[c])).join(','))).join('\r\n');
     await auditStmt(db, actor, 'core', mm[1], null, 'core.export.downloaded', null, { rows: rows.length }).run();
     return new Response(csv, { status: 200, headers: Object.assign({ 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="fd13-' + mm[1] + '.csv"', 'Cache-Control': 'no-store' }, cors(request)) });
   }

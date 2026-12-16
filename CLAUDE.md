@@ -17,7 +17,7 @@ These are the rules that you must never break.
 10. If a change touches sign-in, data storage, secrets or anything public, stop. Check it twice. Tell the person what could go wrong, in plain words.
 
 ## Shipping
-1. Run `node tests/run.mjs` before every push. All tests must pass.
+1. Run `node tests/run.mjs` (the Worker) and `node tests/page.mjs` (the real page in a headless browser; needs puppeteer-core and Chrome) before every push. All tests must pass.
 2. Add a test for each new rule. Write it as a sentence. Include the hostile cases: wrong person, wrong role, another person's record, a replayed request, two taps at once.
 3. Increase `VERSION` in `fd13-worker.js` and in `index.html` for each release.
 4. A push to `main` updates the live app (GitHub Pages) and the live Worker (Cloudflare Workers Builds).
