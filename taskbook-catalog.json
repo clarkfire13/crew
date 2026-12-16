@@ -1,0 +1,971 @@
+{
+  "source": "CCFD13 Probationary Task Book prototype (claude.ai artifact), version 18, 2026-12-10",
+  "phases": [
+    {
+      "key": "P1",
+      "name": "Phase One",
+      "subtitle": "Orientation · Weeks 1–12 academy · Weeks 13–16 Operational Proficiency",
+      "description": "Phase One has three parts. (1) Pre-academy orientation days: the recruit is shown each Operational Proficiency task in a training manner. (2) Weeks 1–12, the NFPA 1010 Firefighter I academy: all 15 chapters of IFSTA Essentials of Fire Fighting, 8th ed., with Weeks 3, 6 and 12 each covering two chapters; Monday 6–9 pm class plus Saturday skills day, about 10.5 hours a week; each week lists its Firefighter I skills to check off. (3) Weeks 13–16, Operational Proficiency: after the academy, the recruit returns to prove skills knowledge on the station tasks shown at orientation (phone answering, SCBA mask washing, bunker gear washing and the rest) and is signed off on each.",
+      "tasks": [
+        {
+          "id": "P1-00",
+          "title": "Pre-Academy Orientation Days",
+          "suggestedCreditHours": 2,
+          "standard": "On the orientation days before the academy starts, the shift lead or Training Officer shows the recruit, in a training manner, every Operational Proficiency task (P1-01 to P1-25): what each requires, where its references and equipment are, and the standard the recruit will be held to. Orientation is instruction only; no Operational Proficiency task is signed off at orientation. After the 12-week academy, the recruit returns for the 4-week Operational Proficiency period (Weeks 13–16) to prove skills knowledge on each task. Record orientation time here only, not again in a task's instruction log.",
+          "wkLabel": "Before Week 1",
+          "noAtt": true,
+          "checks": [
+            "Member orientation & administration (P1-01, 05, 08, 21, 24): Welcome Aboard Manual issued; email request process; daily schedule; chain of command; District map",
+            "Station readiness & customer service (P1-09, 10, 11, 17, 19): station walk-through, doors, bays, alarm; phone answering and messages; visitor rules; records process",
+            "PPE, safety & member care (P1-02, 03, 04, 06, 07, 18, 23, 25): respiratory protection sequence; PPE issue and inspection; bunker gear washing and decon; SCBA mask washing; exposure forms; rehab",
+            "Apparatus & equipment (P1-12, 13, 14, 15, 16, 20, 22): apparatus walk-around (no operation); inventories; radios; alerting; cleaning and SDS; deficiency reporting"
+          ],
+          "signLabel": "Orientation delivered",
+          "memberAck": "I was shown each Operational Proficiency task at orientation and understand I must return in Weeks 13–16 to prove skills knowledge and be signed off on each task.",
+          "group": "pre-academy-orientation"
+        },
+        {
+          "id": "AC-01",
+          "title": "Academy — Ch. 1: Introduction to the Fire Service and Firefighter Safety",
+          "suggestedCreditHours": 10.5,
+          "standard": "IFSTA Essentials of Fire Fighting, 8th ed., Firefighter I Ch. 1 (NFPA 1010 Firefighter I). Core focus: Fire service organization, firefighter responsibilities, safety culture, risk reduction, health, wellness, and professional conduct. Knowledge chapter: no skill sheets. Instructors may adjust delivery to the adopted standard edition and the District training plan.",
+          "week": 1,
+          "academy": true,
+          "noAtt": true,
+          "inst": true,
+          "checks": [
+            "Attendance (Monday class and Saturday skills day)",
+            "Assigned reading and knowledge check (Ch. 1)",
+            "Remediation completed, or none needed"
+          ],
+          "signLabel": "Academy week 1 complete",
+          "group": "academy"
+        },
+        {
+          "id": "AC-02",
+          "title": "Academy — Ch. 2: Operational Scene Safety and Management",
+          "suggestedCreditHours": 10.5,
+          "standard": "IFSTA Essentials of Fire Fighting, 8th ed., Firefighter I Ch. 2 (NFPA 1010 Firefighter I). Core focus: Scene size-up, risk management, accountability, incident management, zones, hazards, and ICS/NIMS fundamentals. Each skill is demonstrated to the IFSTA skill sheet and the applicable JPR. Instructors may adjust delivery to the adopted standard edition and the District training plan.",
+          "week": 2,
+          "academy": true,
+          "noAtt": true,
+          "inst": true,
+          "checks": [
+            "Attendance (Monday class and Saturday skills day)",
+            "Assigned reading and knowledge check (Ch. 2)",
+            "Skill: Mount and dismount apparatus safely",
+            "Skill: Use the personnel accountability system",
+            "Skill: Set up scene control zones and traffic-control devices",
+            "Remediation completed, or none needed"
+          ],
+          "signLabel": "Academy week 2 complete",
+          "group": "academy"
+        },
+        {
+          "id": "AC-03",
+          "title": "Academy — Ch. 3–4: Communications; Building Construction",
+          "suggestedCreditHours": 10.5,
+          "standard": "IFSTA Essentials of Fire Fighting, 8th ed., Firefighter I Ch. 3–4 (NFPA 1010 Firefighter I). Core focus: Radio and interpersonal communications, dispatch information, building systems, construction types, structural features, and collapse indicators. Each skill is demonstrated to the IFSTA skill sheet and the applicable JPR. Instructors may adjust delivery to the adopted standard edition and the District training plan.",
+          "week": 3,
+          "academy": true,
+          "noAtt": true,
+          "inst": true,
+          "checks": [
+            "Attendance (Monday class and Saturday skills day)",
+            "Assigned reading and knowledge check (Ch. 3–4)",
+            "Skill: Answer a business or non-emergency call",
+            "Skill: Receive an emergency call and gather incident information",
+            "Skill: Transmit and receive messages on a portable radio",
+            "Skill: Transmit emergency traffic (Mayday)",
+            "Remediation completed, or none needed"
+          ],
+          "signLabel": "Academy week 3 complete",
+          "group": "academy"
+        },
+        {
+          "id": "AC-04",
+          "title": "Academy — Ch. 5: Fire Dynamics",
+          "suggestedCreditHours": 10.5,
+          "standard": "IFSTA Essentials of Fire Fighting, 8th ed., Firefighter I Ch. 5 (NFPA 1010 Firefighter I). Core focus: Combustion, heat transfer, fire behavior, smoke, fire development, flow paths, and fireground implications. Knowledge chapter: no skill sheets. Instructors may adjust delivery to the adopted standard edition and the District training plan.",
+          "week": 4,
+          "academy": true,
+          "noAtt": true,
+          "inst": true,
+          "checks": [
+            "Attendance (Monday class and Saturday skills day)",
+            "Assigned reading and knowledge check (Ch. 5)",
+            "Remediation completed, or none needed"
+          ],
+          "signLabel": "Academy week 4 complete",
+          "group": "academy"
+        },
+        {
+          "id": "AC-05",
+          "title": "Academy — Ch. 6: Firefighter Personal Protective Equipment",
+          "suggestedCreditHours": 10.5,
+          "standard": "IFSTA Essentials of Fire Fighting, 8th ed., Firefighter I Ch. 6 (NFPA 1010 Firefighter I). Core focus: PPE components, inspection, limitations, SCBA concepts, donning and doffing, contamination reduction, and respiratory protection program awareness. Each skill is demonstrated to the IFSTA skill sheet and the applicable JPR. Instructors may adjust delivery to the adopted standard edition and the District training plan.",
+          "week": 5,
+          "academy": true,
+          "noAtt": true,
+          "inst": true,
+          "checks": [
+            "Attendance (Monday class and Saturday skills day)",
+            "Assigned reading and knowledge check (Ch. 6)",
+            "Skill: Don and doff structural PPE",
+            "Skill: Inspect, clean, and store PPE",
+            "Skill: Don and doff SCBA (over-the-head, coat, and seat-mount methods)",
+            "Skill: Inspect SCBA",
+            "Skill: Clean and sanitize SCBA",
+            "Skill: Replace an SCBA cylinder (one- and two-person)",
+            "Skill: Refill an SCBA cylinder",
+            "Skill: SCBA emergency procedures (low air, malfunction)",
+            "Skill: Exit through a restricted passage while wearing SCBA",
+            "Remediation completed, or none needed"
+          ],
+          "signLabel": "Academy week 5 complete",
+          "group": "academy"
+        },
+        {
+          "id": "AC-06",
+          "title": "Academy — Ch. 7–8: Portable Fire Extinguishers; Ropes and Knots",
+          "suggestedCreditHours": 10.5,
+          "standard": "IFSTA Essentials of Fire Fighting, 8th ed., Firefighter I Ch. 7–8 (NFPA 1010 Firefighter I). Core focus: Extinguisher selection and safe use; rope types, inspection, knots, and firefighter applications. Each skill is demonstrated to the IFSTA skill sheet and the applicable JPR. Instructors may adjust delivery to the adopted standard edition and the District training plan.",
+          "week": 6,
+          "academy": true,
+          "noAtt": true,
+          "inst": true,
+          "checks": [
+            "Attendance (Monday class and Saturday skills day)",
+            "Assigned reading and knowledge check (Ch. 7–8)",
+            "Skill: Inspect a portable fire extinguisher",
+            "Skill: Select and operate a stored-pressure water extinguisher",
+            "Skill: Select and operate a dry chemical extinguisher",
+            "Skill: Select and operate a CO2 extinguisher",
+            "Skill: Inspect, clean, and store rope",
+            "Skill: Tie the safety knot, half hitch, and clove hitch",
+            "Skill: Tie the figure-eight family (figure-eight, bend, on a bight, follow-through)",
+            "Skill: Tie the bowline and becket bend",
+            "Skill: Hoist tools and equipment (axe, pike pole, ladder, hose line, fan, power tool)",
+            "Remediation completed, or none needed"
+          ],
+          "signLabel": "Academy week 6 complete",
+          "group": "academy"
+        },
+        {
+          "id": "AC-07",
+          "title": "Academy — Ch. 9: Ground Ladders",
+          "suggestedCreditHours": 10.5,
+          "standard": "IFSTA Essentials of Fire Fighting, 8th ed., Firefighter I Ch. 9 (NFPA 1010 Firefighter I). Core focus: Ladder types, inspection, carries, raises, climbing, placement, and safe working practices. Each skill is demonstrated to the IFSTA skill sheet and the applicable JPR. Instructors may adjust delivery to the adopted standard edition and the District training plan.",
+          "week": 7,
+          "academy": true,
+          "noAtt": true,
+          "inst": true,
+          "checks": [
+            "Attendance (Monday class and Saturday skills day)",
+            "Assigned reading and knowledge check (Ch. 9)",
+            "Skill: Inspect, clean, and maintain ground ladders",
+            "Skill: One-firefighter carry and raise",
+            "Skill: Two-firefighter carries and raises",
+            "Skill: Three- and four-firefighter carries and raises",
+            "Skill: Climb a ladder and lock in (leg lock)",
+            "Skill: Carry a tool up and down a ladder",
+            "Skill: Deploy a roof ladder",
+            "Remediation completed, or none needed"
+          ],
+          "signLabel": "Academy week 7 complete",
+          "group": "academy"
+        },
+        {
+          "id": "AC-08",
+          "title": "Academy — Ch. 10: Forcible Entry",
+          "suggestedCreditHours": 10.5,
+          "standard": "IFSTA Essentials of Fire Fighting, 8th ed., Firefighter I Ch. 10 (NFPA 1010 Firefighter I). Core focus: Building entry considerations, tools, door and window construction, controlled entry, and tool safety. Each skill is demonstrated to the IFSTA skill sheet and the applicable JPR. Instructors may adjust delivery to the adopted standard edition and the District training plan.",
+          "week": 8,
+          "academy": true,
+          "noAtt": true,
+          "inst": true,
+          "checks": [
+            "Attendance (Monday class and Saturday skills day)",
+            "Assigned reading and knowledge check (Ch. 10)",
+            "Skill: Inspect and maintain forcible entry tools",
+            "Skill: Force an inward-swinging door",
+            "Skill: Force an outward-swinging door",
+            "Skill: Through-the-lock entry",
+            "Skill: Force a padlock",
+            "Skill: Force windows",
+            "Skill: Breach a wall",
+            "Remediation completed, or none needed"
+          ],
+          "signLabel": "Academy week 8 complete",
+          "group": "academy"
+        },
+        {
+          "id": "AC-09",
+          "title": "Academy — Ch. 11: Structural Search and Rescue",
+          "suggestedCreditHours": 10.5,
+          "standard": "IFSTA Essentials of Fire Fighting, 8th ed., Firefighter I Ch. 11 (NFPA 1010 Firefighter I). Core focus: Search priorities, oriented search, victim removal, team integrity, and firefighter safety. Each skill is demonstrated to the IFSTA skill sheet and the applicable JPR. Instructors may adjust delivery to the adopted standard edition and the District training plan.",
+          "week": 9,
+          "academy": true,
+          "noAtt": true,
+          "inst": true,
+          "checks": [
+            "Attendance (Monday class and Saturday skills day)",
+            "Assigned reading and knowledge check (Ch. 11)",
+            "Skill: Primary search",
+            "Skill: Secondary search",
+            "Skill: Oriented / wall search with a partner",
+            "Skill: Victim drags (incline, blanket, webbing)",
+            "Skill: Victim carries (cradle, seat, extremities)",
+            "Skill: Assist a victim down a ground ladder",
+            "Skill: Firefighter self-rescue and entanglement",
+            "Remediation completed, or none needed"
+          ],
+          "signLabel": "Academy week 9 complete",
+          "group": "academy"
+        },
+        {
+          "id": "AC-10",
+          "title": "Academy — Ch. 12: Tactical Ventilation",
+          "suggestedCreditHours": 10.5,
+          "standard": "IFSTA Essentials of Fire Fighting, 8th ed., Firefighter I Ch. 12 (NFPA 1010 Firefighter I). Core focus: Ventilation principles, coordination with suppression, flow path awareness, and hazards. Each skill is demonstrated to the IFSTA skill sheet and the applicable JPR. Instructors may adjust delivery to the adopted standard edition and the District training plan.",
+          "week": 10,
+          "academy": true,
+          "noAtt": true,
+          "inst": true,
+          "checks": [
+            "Attendance (Monday class and Saturday skills day)",
+            "Assigned reading and knowledge check (Ch. 12)",
+            "Skill: Horizontal ventilation",
+            "Skill: Positive-pressure ventilation",
+            "Skill: Negative-pressure ventilation",
+            "Skill: Hydraulic ventilation",
+            "Skill: Vertical ventilation (sound the roof, cut and open)",
+            "Skill: Inspect and maintain ventilation tools and saws",
+            "Remediation completed, or none needed"
+          ],
+          "signLabel": "Academy week 10 complete",
+          "group": "academy"
+        },
+        {
+          "id": "AC-11",
+          "title": "Academy — Ch. 13: Fire Hose, Hose Operations, and Hose Streams",
+          "suggestedCreditHours": 10.5,
+          "standard": "IFSTA Essentials of Fire Fighting, 8th ed., Firefighter I Ch. 13 (NFPA 1010 Firefighter I). Core focus: Hose types, loads, appliances, deployment, advancement, water delivery, and hose stream considerations. Each skill is demonstrated to the IFSTA skill sheet and the applicable JPR. Instructors may adjust delivery to the adopted standard edition and the District training plan.",
+          "week": 11,
+          "academy": true,
+          "noAtt": true,
+          "inst": true,
+          "checks": [
+            "Attendance (Monday class and Saturday skills day)",
+            "Assigned reading and knowledge check (Ch. 13)",
+            "Skill: Hose rolls (straight, donut, twin donut, self-locking)",
+            "Skill: Couple and uncouple hose",
+            "Skill: Hose loads (flat, accordion, horseshoe, preconnect)",
+            "Skill: Hydrant connection and forward lay",
+            "Skill: Reverse lay",
+            "Skill: Advance a charged line (level, stairs, ladder, standpipe)",
+            "Skill: Replace a burst section",
+            "Skill: Operate smooth-bore and fog nozzles",
+            "Skill: Inspect, clean, and maintain hose",
+            "Remediation completed, or none needed"
+          ],
+          "signLabel": "Academy week 11 complete",
+          "group": "academy"
+        },
+        {
+          "id": "AC-12",
+          "title": "Academy — Ch. 14–15: Fire Suppression; Overhaul, Property Conservation, and Scene Preservation",
+          "suggestedCreditHours": 10.5,
+          "standard": "IFSTA Essentials of Fire Fighting, 8th ed., Firefighter I Ch. 14–15 (NFPA 1010 Firefighter I). Core focus: Suppression fundamentals, overhaul, extension checks, property conservation, evidence awareness, and post-incident contamination reduction. Each skill is demonstrated to the IFSTA skill sheet and the applicable JPR. Instructors may adjust delivery to the adopted standard edition and the District training plan.",
+          "week": 12,
+          "academy": true,
+          "noAtt": true,
+          "inst": true,
+          "checks": [
+            "Attendance (Monday class and Saturday skills day)",
+            "Assigned reading and knowledge check (Ch. 14–15)",
+            "Skill: Interior structure fire attack (live fire per NFPA 1403 / 1400)",
+            "Skill: Exterior Class A fire attack",
+            "Skill: Vehicle fire attack",
+            "Skill: Ground cover fire attack",
+            "Skill: Control building utilities (gas, electric, water)",
+            "Skill: Operate scene lighting and power equipment",
+            "Skill: Overhaul and check for extension",
+            "Skill: Salvage covers and water removal",
+            "Skill: Preserve the scene and evidence",
+            "Firefighter I written assessment passed",
+            "Remediation completed, or none needed"
+          ],
+          "signLabel": "Academy week 12 complete",
+          "group": "academy"
+        },
+        {
+          "id": "P1-01",
+          "title": "Welcome Aboard Manual Review",
+          "suggestedCreditHours": 0.5,
+          "standard": "Read the current CCFD13 Welcome Aboard Manual in its entirety. Identify and explain the two key phrases embedded in the reading material. Record the phrases below and discuss their meaning with the shift lead.",
+          "week": 13,
+          "fields": [
+            [
+              "kp1",
+              "Key phrase 1"
+            ],
+            [
+              "kp2",
+              "Key phrase 2"
+            ]
+          ],
+          "group": "operational-proficiency"
+        },
+        {
+          "id": "P1-02",
+          "title": "SCBA Full-Face Respirator Fit Testing",
+          "suggestedCreditHours": 1,
+          "standard": "Complete the required medical clearance and fit-testing process for the assigned full-face SCBA facepiece. Demonstrate correct donning, doffing, seal-check procedures, care, and limitations as directed by the fit-test administrator. Record fit-test documentation in the designated District process.",
+          "week": 15,
+          "fields": [
+            [
+              "mm",
+              "Facepiece make / model / size"
+            ],
+            [
+              "fd",
+              "Fit-test date"
+            ],
+            [
+              "fa",
+              "Fit-test administrator"
+            ],
+            [
+              "rr",
+              "Record reference"
+            ]
+          ],
+          "group": "operational-proficiency"
+        },
+        {
+          "id": "P1-03",
+          "title": "Half-Mask N95 Respirator Fit Testing",
+          "suggestedCreditHours": 0.75,
+          "standard": "Complete required medical clearance and fit testing for the assigned half-mask N95 respirator. Demonstrate correct selection, donning, doffing, user seal check, limitations, and care. A fit test must be completed for the specific make, model, and size as required by the respiratory protection program.",
+          "week": 15,
+          "fields": [
+            [
+              "mm",
+              "Respirator make / model / size"
+            ],
+            [
+              "fd",
+              "Fit-test date"
+            ],
+            [
+              "fa",
+              "Fit-test administrator"
+            ],
+            [
+              "rr",
+              "Record reference"
+            ]
+          ],
+          "group": "operational-proficiency"
+        },
+        {
+          "id": "P1-04",
+          "title": "Medical Program Director Respirator Approval",
+          "suggestedCreditHours": 0.25,
+          "standard": "This is an administrative approval checkpoint, not a member self-certification. Obtain and verify the returned Medical Program Director (MPD) approval for respirator use. Only Division Chief Andrus or Division Chief Boyce may complete the District approval sign-off, and only after the MPD office approval has been received and documented.",
+          "week": 15,
+          "fields": [
+            [
+              "md",
+              "MPD approval received — date"
+            ],
+            [
+              "mr",
+              "Reference / record"
+            ]
+          ],
+          "signNote": "Sign-off by Division Chief Andrus or Division Chief Boyce only.",
+          "group": "operational-proficiency"
+        },
+        {
+          "id": "P1-05",
+          "title": "Department Email and Agency Network Access",
+          "suggestedCreditHours": 0.5,
+          "standard": "Request a department-specific agency email account through NCEMS Chief Derek Langdon at d.langdon@northcountryems.org. With a fire shift supervisor, successfully access the assigned department email and authorized agency network resources. Demonstrate basic login, password and security practices, and the ability to locate approved District resources. Do not share passwords.",
+          "week": 13,
+          "group": "operational-proficiency"
+        },
+        {
+          "id": "P1-06",
+          "title": "Turnout Gear Inspection and Care",
+          "suggestedCreditHours": 0.5,
+          "standard": "Identify each component of issued structural PPE. Demonstrate routine inspection for damage and contamination, correct storage, reporting deficiencies, and separation of contaminated PPE. Follow District procedures and manufacturer instructions.",
+          "week": 15,
+          "group": "operational-proficiency"
+        },
+        {
+          "id": "P1-07",
+          "title": "Turnout Gear Washing and Decontamination",
+          "suggestedCreditHours": 1,
+          "standard": "Demonstrate the District-approved gross decontamination and laundering process, including when to wash, proper handling and bagging, approved washer/extractor and detergent settings, drying, documentation, and prevention of cross-contamination. Do not use household laundering methods unless specifically authorized.",
+          "week": 15,
+          "group": "operational-proficiency"
+        },
+        {
+          "id": "P1-08",
+          "title": "Station Daily Schedule and Member Responsibilities",
+          "suggestedCreditHours": 0.25,
+          "standard": "Explain the daily station schedule, assigned duties, training expectations, station readiness responsibilities, and how to communicate schedule conflicts or absences. Locate the current schedule and identify the shift lead.",
+          "week": 13,
+          "group": "operational-proficiency"
+        },
+        {
+          "id": "P1-09",
+          "title": "Station Opening, Closing, and Security",
+          "suggestedCreditHours": 0.5,
+          "standard": "Demonstrate applicable station opening and closing procedures, access control, securing doors and bays, visitor awareness, alarm and security procedures, and notification of facility issues.",
+          "week": 14,
+          "group": "operational-proficiency"
+        },
+        {
+          "id": "P1-10",
+          "title": "Telephone Answering and Message Handling",
+          "suggestedCreditHours": 0.5,
+          "standard": "Answer the station telephone professionally using the District-approved greeting. Obtain caller name, callback number, reason for call, urgency, and message details; route calls appropriately. Do not disclose protected information or make unauthorized operational commitments.",
+          "week": 14,
+          "group": "operational-proficiency"
+        },
+        {
+          "id": "P1-11",
+          "title": "Customer Service and Public Interaction",
+          "suggestedCreditHours": 0.5,
+          "standard": "Demonstrate respectful, professional interaction with residents and visitors. Explain how to receive a concern, remain within role and authority, protect confidential information, document or relay the issue, and notify a supervisor when needed.",
+          "week": 14,
+          "group": "operational-proficiency"
+        },
+        {
+          "id": "P1-12",
+          "title": "Apparatus Daily Inspection — Exterior and Cab",
+          "suggestedCreditHours": 1.5,
+          "standard": "With an authorized operator, locate and inspect assigned apparatus compartments, exterior condition, tires, wheels, lights, mirrors, windows, cab safety equipment, seat belts, and obvious damage or leaks. Identify and report deficiencies. Do not operate apparatus unless separately authorized.",
+          "week": 16,
+          "group": "operational-proficiency"
+        },
+        {
+          "id": "P1-13",
+          "title": "Apparatus Inventory and Equipment Familiarization",
+          "suggestedCreditHours": 1,
+          "standard": "Locate assigned tools and equipment, identify their intended use, verify inventory against the District checklist, identify missing or damaged equipment, and return equipment to its designated location. Do not remove equipment or alter inventory without authorization.",
+          "week": 16,
+          "group": "operational-proficiency"
+        },
+        {
+          "id": "P1-14",
+          "title": "Apparatus Start-Up and Equipment Checks (Supervised)",
+          "suggestedCreditHours": 1.5,
+          "standard": "Under direct supervision and only as permitted by District policy, identify the apparatus start-up and check sequence, warning indicators, fluid and air checks, pump or auxiliary equipment locations, and required documentation. This task does not authorize driving or independent apparatus operation.",
+          "week": 16,
+          "group": "operational-proficiency"
+        },
+        {
+          "id": "P1-15",
+          "title": "Station Cleaning and Sanitation",
+          "suggestedCreditHours": 0.5,
+          "standard": "Demonstrate assigned daily and weekly cleaning responsibilities, correct product use, safe handling, cleaning of high-touch surfaces, restroom and kitchen care, and separation of clean and contaminated areas. Follow SDS and District infection-control procedures.",
+          "week": 16,
+          "group": "operational-proficiency"
+        },
+        {
+          "id": "P1-16",
+          "title": "Radio and Station Communications",
+          "suggestedCreditHours": 0.5,
+          "standard": "Identify assigned radios, channels and talkgroups, call signs, radio discipline, emergency traffic priority, and procedures for requesting clarification. Demonstrate a clear, concise radio transmission in a training setting.",
+          "week": 16,
+          "group": "operational-proficiency"
+        },
+        {
+          "id": "P1-17",
+          "title": "Incident Report and Records Awareness",
+          "suggestedCreditHours": 0.5,
+          "standard": "Locate the District-approved process for incident documentation and records handling. Explain the member's responsibility to provide accurate, timely information and to protect confidential, medical, and personally identifiable information.",
+          "week": 14,
+          "group": "operational-proficiency"
+        },
+        {
+          "id": "P1-18",
+          "title": "PPE, Exposure Reporting, and Infection Control",
+          "suggestedCreditHours": 0.75,
+          "standard": "Explain exposure recognition, immediate notification, reporting pathways, contaminated equipment handling, hand hygiene, and applicable infection-control practices. Demonstrate the District process for reporting a suspected exposure.",
+          "week": 15,
+          "group": "operational-proficiency"
+        },
+        {
+          "id": "P1-19",
+          "title": "Public Education and Visitor/Tour Procedures",
+          "suggestedCreditHours": 0.5,
+          "standard": "Explain how to greet visitors, maintain a safe station environment, obtain supervisor direction, protect restricted areas and records, and support approved public education or station tours.",
+          "week": 14,
+          "group": "operational-proficiency"
+        },
+        {
+          "id": "P1-20",
+          "title": "Emergency Notifications and Station Response Readiness",
+          "suggestedCreditHours": 0.5,
+          "standard": "Explain how station personnel receive and acknowledge dispatch and notifications, move safely to assigned response positions, maintain situational awareness, and follow the shift lead's direction. Demonstrate only in a controlled drill.",
+          "week": 16,
+          "group": "operational-proficiency"
+        },
+        {
+          "id": "P1-21",
+          "title": "District Geography, Stations, and Response Area Familiarization",
+          "suggestedCreditHours": 0.5,
+          "standard": "Identify District stations, the primary response area, major roads, key landmarks, water sources and hydrants where applicable, and the process for using approved mapping and dispatch resources.",
+          "week": 13,
+          "group": "operational-proficiency"
+        },
+        {
+          "id": "P1-22",
+          "title": "Tools, Equipment, and Deficiency Reporting",
+          "suggestedCreditHours": 1,
+          "standard": "Demonstrate safe handling, basic inspection, cleaning, storage, and deficiency reporting for assigned hand tools and equipment. Identify equipment that requires specialized training or authorization before use.",
+          "week": 16,
+          "group": "operational-proficiency"
+        },
+        {
+          "id": "P1-23",
+          "title": "Hydration, Rehab, and Member Wellness Procedures",
+          "suggestedCreditHours": 0.5,
+          "standard": "Explain the District's expectations for hydration, rehabilitation, fatigue reporting, heat and cold stress recognition, and seeking assistance. Identify the supervisor notification process.",
+          "week": 15,
+          "group": "operational-proficiency"
+        },
+        {
+          "id": "P1-24",
+          "title": "Chain of Command and Conduct",
+          "suggestedCreditHours": 0.25,
+          "standard": "Identify the District chain of command, shift lead responsibilities, expectations for professional conduct, conflict resolution, reporting concerns, and the requirement to follow lawful orders and District policy.",
+          "week": 13,
+          "group": "operational-proficiency"
+        },
+        {
+          "id": "P1-25",
+          "title": "SCBA Facepiece (Mask) Cleaning and Sanitizing",
+          "suggestedCreditHours": 0.5,
+          "standard": "After use, remove the SCBA facepiece, wash it with District-approved cleaner and water, rinse, disinfect, and air dry per the manufacturer's instructions. Inspect the lens, head harness, exhalation valve, and voice amplifier for damage, report deficiencies, and return the facepiece to its assigned bag or location ready for service. Never share an unsanitized facepiece.",
+          "week": 15,
+          "group": "operational-proficiency"
+        },
+        {
+          "id": "P1-SO",
+          "title": "Phase One Completion Sign-Off",
+          "suggestedCreditHours": 0,
+          "standard": "Confirm orientation, the academy, and all Operational Proficiency tasks are complete before the member moves to Phase Two.",
+          "noAtt": true,
+          "phase": true,
+          "checks": [
+            "Pre-academy orientation delivered and acknowledged (P1-00)",
+            "All 12 academy weeks signed off (Firefighter I skills) and records attached",
+            "All 25 Operational Proficiency tasks signed off (Weeks 13–16)",
+            "Respiratory protection sequence complete"
+          ],
+          "memberAck": "I acknowledge completion of Phase One.",
+          "group": "phase-signoff"
+        }
+      ]
+    },
+    {
+      "key": "P2",
+      "name": "Phase Two",
+      "subtitle": "Months 5–8 · Company integration & special hazards rescue",
+      "description": "Firefighter I skills are covered in the Phase One academy. Phase Two integrates the member into the assigned company and adds special hazards rescue: vehicle extrication, low-angle rope rescue, and water rescue. All practical work is in a training setting or under direct supervision.",
+      "tasks": [
+        {
+          "id": "P2-01",
+          "title": "Crew Communication, Accountability, and Officer Direction",
+          "suggestedCreditHours": 1,
+          "standard": "During a supervised drill, use the District accountability system correctly, stay with the assigned crew, and acknowledge and repeat back orders from the officer or shift lead. Respond to a personnel accountability report (PAR) request, report task completion and changing conditions, and identify when and how to transmit emergency traffic."
+        },
+        {
+          "id": "P2-02",
+          "title": "Roadway Incident Scene Safety",
+          "suggestedCreditHours": 1,
+          "standard": "Wear high-visibility apparel, exit the apparatus on the protected side, and explain blocking apparatus placement and the safe work zone. Deploy cones or other traffic-control devices as directed and identify vehicle hazards (fuel leaks, airbags, alternative-fuel and electric vehicles) to report to the officer."
+        },
+        {
+          "id": "P2-03",
+          "title": "Response Area Water Supply, Maps, and Mutual-Aid Interfaces",
+          "suggestedCreditHours": 1,
+          "standard": "Building on P1-21, use District maps or mobile data to route to five addresses chosen by the evaluator and name the nearest hydrant or water source for each. Identify neighboring agencies, their apparatus designations, and the radio channels and procedures used on mutual- or automatic-aid incidents."
+        },
+        {
+          "id": "P2-04",
+          "title": "On-Scene Contamination Reduction and Rehab",
+          "suggestedCreditHours": 0.75,
+          "standard": "After a training evolution, perform on-scene gross decontamination of PPE and SCBA, clean exposed skin with District-provided wipes, and bag contaminated gear for transport. Report to rehab, hydrate, and explain the signs that require a member to stay in rehab or seek medical evaluation."
+        },
+        {
+          "id": "P2-05",
+          "title": "Vehicle Extrication — Special Hazards Rescue",
+          "suggestedCreditHours": 4,
+          "standard": "Prerequisite: P2-02 signed off. As part of a rescue crew, size up a vehicle collision, control hazards, and stabilize the vehicle on its wheels, side, and roof. Manage glass, gain access, and create space using District hand and hydraulic tools. Identify airbag, SRS, high-strength steel, and electric or hybrid vehicle hazards, and protect the patient throughout.",
+          "checks": [
+            "Scene size-up and hazard control (traffic, fuel, battery)",
+            "Vehicle stabilization: on wheels, on side, on roof",
+            "Glass management",
+            "Door removal",
+            "Roof flap or removal",
+            "Dash roll or lift",
+            "Hydraulic tool operation and safety",
+            "Airbag / SRS and EV or hybrid vehicle hazards identified",
+            "Patient protection during extrication"
+          ],
+          "pre": [
+            "P2-02"
+          ]
+        },
+        {
+          "id": "P2-06",
+          "title": "Low Angle Rope Rescue (LARRO) — Setup, Use, and Operations",
+          "suggestedCreditHours": 4,
+          "standard": "Prerequisite: Academy Week 6 (ropes and knots) signed off. Using the District LARRO rope bag, identify each piece of equipment and explain its purpose, ratings, inspection, and limits. As part of a rope team, build a 3:1 and a 5:1 mechanical advantage system, each with a change of direction, using a snatch block where directed. Fit and check rescuer and patient harnesses. Complete a full system safety check before loading, then haul a load on a low-angle slope using standard commands. Break down, inspect, and repack the bag to District standard.",
+          "checks": [
+            "Orientation to the LARRO rope bag — layout and contents",
+            "Equipment identification and knowledge — purpose, ratings, inspection, limits",
+            "3:1 system built with change of direction",
+            "5:1 system built with change of direction",
+            "Snatch block use — placement and change of direction",
+            "Rescuer and patient harnesses — donned, adjusted, and checked",
+            "System safety check completed before loading",
+            "Hauling a load — commands, team roles, controlled haul",
+            "Equipment broken down, inspected, and repacked"
+          ],
+          "pre": [
+            "AC-06"
+          ]
+        },
+        {
+          "id": "P2-07",
+          "title": "Swift Water Rescue Awareness",
+          "suggestedCreditHours": 4,
+          "standard": "Complete District swift water rescue awareness training. Explain the awareness-level role: recognize the hazard, secure the scene, call for qualified water rescue resources, and perform only shore-based actions. Identify moving-water hazards (low-head dams and hydraulics, strainers, foot entrapment, undercut banks, cold water, debris) and read the water (eddies, upstream and downstream V's, current speed). Explain the rescue sequence of talk, reach, throw, row, go, and why structural turnouts are never worn near moving water.",
+          "checks": [
+            "Awareness-level role and when to call for qualified water rescue resources",
+            "Moving-water hazards identified",
+            "Reading the water: eddies, V's, current",
+            "Rescue sequence: talk, reach, throw, row, go",
+            "Water rescue PPE: PFD and helmet; no turnouts near water",
+            "Scene control: upstream spotter, downstream safety, keeping bystanders back"
+          ]
+        },
+        {
+          "id": "P2-08",
+          "title": "Water Rescue Hands-On Skills Day — Moulton Falls Park",
+          "suggestedCreditHours": 8,
+          "standard": "Prerequisite: P2-07 signed off. At the East Fork Lewis River, Moulton Falls Park, under the lead instructor's site safety plan (upstream spotter, downstream safety, qualified instructors), don and check the water rescue PFD and helmet, deploy a throw bag to the target at the distance the evaluator sets, belay and tend a rope from shore, and use reach tools. Any water entry, such as the defensive swimming position, takes place only as the lead instructor's safety plan allows. Move and care for the subject once ashore, and clean and inspect equipment afterward.",
+          "checks": [
+            "Site safety briefing attended",
+            "PFD and helmet donned and checked",
+            "Throw bag deployment hits the target at the set distance",
+            "Shore-based belay and rope tending",
+            "Reach tool use",
+            "Defensive swimming position (only if the safety plan allows water entry)",
+            "Subject moved and cared for once ashore",
+            "Equipment cleaned, inspected, and returned to service"
+          ],
+          "checksOptional": true,
+          "fields": [
+            [
+              "lead",
+              "Lead instructor"
+            ],
+            [
+              "cond",
+              "River conditions and water temperature"
+            ]
+          ],
+          "pre": [
+            "P2-07"
+          ]
+        },
+        {
+          "id": "P2-09",
+          "title": "Training Documentation and Authorization Review",
+          "suggestedCreditHours": 0.5,
+          "standard": "Enter training and response participation in the District records system as permitted by policy, and confirm Phase Two skill sheets and knowledge checks are filed. With the Training Officer, list tasks that need additional training, credentialing, or separate written authorization before the member may perform them.",
+          "log": {
+            "name": "Tasks requiring separate authorization",
+            "cols": [
+              "Task",
+              "Requirement",
+              "Target date"
+            ]
+          }
+        },
+        {
+          "id": "P2-SO",
+          "title": "Phase Two Completion Sign-Off",
+          "suggestedCreditHours": 0,
+          "standard": "Confirm all Phase Two tasks are complete before the member moves to Phase Three.",
+          "noAtt": true,
+          "phase": true,
+          "checks": [
+            "All 9 Phase Two tasks signed off",
+            "Special hazards rescue skill sheets filed",
+            "Authorization gaps listed (P2-09)"
+          ],
+          "memberAck": "I acknowledge completion of Phase Two."
+        }
+      ]
+    },
+    {
+      "key": "P3",
+      "name": "Phase Three",
+      "subtitle": "Months 9–12 · Operational competency",
+      "description": "The member shows consistent, safe performance of assigned duties at the level trained and evaluated, completes wildland and course requirements, and closes out the task book.",
+      "tasks": [
+        {
+          "id": "P3-01",
+          "title": "Wildland and Wildland-Urban Interface Awareness",
+          "suggestedCreditHours": 1.5,
+          "standard": "Inspect and don District wildland PPE and carry a fire shelter if issued. Explain LCES (lookouts, communications, escape routes, safety zones) and how fuel, weather, and topography drive fire behavior. As part of a crew, deploy a wildland hose lay or hand line and mop up a training area as directed."
+        },
+        {
+          "id": "P3-02",
+          "title": "Post-Incident Equipment Restoration and Exposure Reporting",
+          "suggestedCreditHours": 1,
+          "standard": "After an incident or full-scale drill, return the apparatus to service: clean, inspect, and restock tools, hose, SCBA, and medical supplies, and report damage. Decontaminate PPE per P1-07, shower within the District time window, and complete the exposure or activity log required by District policy."
+        },
+        {
+          "id": "P3-03",
+          "title": "Supervised Incident Response Log",
+          "suggestedCreditHours": 1,
+          "standard": "Record each emergency response attended during probation within current qualifications. At the end of Phase Three, the Training Officer reviews the log for variety of incident types and safe performance, then signs off.",
+          "noAtt": true,
+          "fields": [
+            [
+              "min",
+              "Minimum responses required (set by Training Officer)"
+            ]
+          ],
+          "log": {
+            "name": "Responses",
+            "cols": [
+              "Date",
+              "Incident no.",
+              "Incident type",
+              "Assigned role / tasks",
+              "Supervising officer"
+            ]
+          },
+          "signLabel": "Log reviewed and meets District requirement"
+        },
+        {
+          "id": "P3-04",
+          "title": "Required Certifications — FEMA ICS/NIMS and CPR/AED",
+          "suggestedCreditHours": 0.5,
+          "standard": "Complete the four FEMA Emergency Management Institute independent-study courses (IS-100, IS-200, IS-700, IS-800) and hold a current American Red Cross CPR/AED card at the Healthcare Provider level (Basic Life Support for healthcare providers). Turn in each completion certificate or card. A Chief Officer scans or uploads each one, verifies the course name, the member's name, and the dates, then checks it off. Only Chief Officers may check off these items and sign this task.",
+          "noAtt": true,
+          "checks": [
+            "IS-100 Introduction to the Incident Command System",
+            "IS-200 Basic ICS for Initial Response",
+            "IS-700 An Introduction to the National Incident Management System",
+            "IS-800 National Response Framework, An Introduction",
+            "American Red Cross CPR/AED — Healthcare Provider level (BLS) card, current"
+          ],
+          "chiefChecks": true,
+          "certs": true,
+          "fields": [
+            [
+              "cprexp",
+              "CPR/AED card expiration date"
+            ]
+          ],
+          "signLabel": "Required certifications verified"
+        },
+        {
+          "id": "P3-05",
+          "title": "Phase Three Scenario Evaluation",
+          "suggestedCreditHours": 2,
+          "standard": "In a multi-company training scenario chosen by the Training Officer (for example, a residential structure fire with a reported victim), perform as a crew member from dispatch through return to service. Every category below must be rated acceptable to pass.",
+          "checks": [
+            "Response and scene safety — acceptable",
+            "PPE, SCBA, and air management — acceptable",
+            "Accountability and crew integrity — acceptable",
+            "Radio communications — acceptable",
+            "Assigned fireground tasks — acceptable",
+            "Return to service and decontamination — acceptable"
+          ]
+        },
+        {
+          "id": "P3-06",
+          "title": "Other District-Assigned Courses",
+          "suggestedCreditHours": 0.5,
+          "standard": "Complete any other courses the Training Officer assigns to this member and file the completion certificates. Check off only the courses that apply.",
+          "noAtt": true,
+          "checks": [
+            "Hazardous materials awareness / operations",
+            "First aid / EMS credential (as required)"
+          ],
+          "checksOptional": true,
+          "certs": true,
+          "fields": [
+            [
+              "oth",
+              "Other District-assigned courses (name, date)",
+              1
+            ]
+          ],
+          "signLabel": "Assigned courses verified"
+        },
+        {
+          "id": "P3-SO",
+          "title": "Phase Three Completion Sign-Off",
+          "suggestedCreditHours": 0,
+          "standard": "Confirm all Phase Three tasks are complete and the member is ready for final review, or open a Phase Four plan.",
+          "noAtt": true,
+          "phase": true,
+          "checks": [
+            "All 6 Phase Three tasks signed off",
+            "Consistent station readiness, customer service, and professional conduct observed",
+            "Ready for final review (or Phase Four plan opened)"
+          ],
+          "memberAck": "I acknowledge completion of Phase Three."
+        }
+      ]
+    },
+    {
+      "key": "P4",
+      "name": "Phase Four",
+      "subtitle": "Months 13–18 · Extension & final review (if needed)",
+      "description": "Use Phase Four only when competencies remain incomplete at the 12-month target or command staff has approved an extension. It is not automatic and does not reduce standards.",
+      "tasks": [
+        {
+          "id": "P4-01",
+          "title": "Outstanding Competency Remediation Plan",
+          "suggestedCreditHours": 0,
+          "standard": "List each outstanding task or competency, why it remains incomplete, and the training or practice plan, mentor or evaluator, and target date to close it. The plan is signed by the Training Officer and acknowledged by the member before work begins.",
+          "noAtt": true,
+          "fields": [
+            [
+              "ext",
+              "Extension approved by / date"
+            ],
+            [
+              "ntd",
+              "New target completion date"
+            ]
+          ],
+          "log": {
+            "name": "Plan items",
+            "cols": [
+              "Task no.",
+              "Outstanding competency",
+              "Reason incomplete",
+              "Training / practice plan",
+              "Mentor / evaluator",
+              "Target date",
+              "Closed (date)"
+            ]
+          },
+          "signLabel": "Plan approved",
+          "memberAck": "I have reviewed this remediation plan."
+        },
+        {
+          "id": "P4-02",
+          "title": "Extension Progress Reviews",
+          "suggestedCreditHours": 0,
+          "standard": "Meet at least every 30 days during the extension to review progress against the P4-01 plan. Record whether the member is on track and any changes to the plan.",
+          "noAtt": true,
+          "log": {
+            "name": "Reviews",
+            "cols": [
+              "Date",
+              "Items closed since last review",
+              "On track? (Y/N)",
+              "Plan changes / notes"
+            ]
+          },
+          "signLabel": "Extension reviews complete"
+        },
+        {
+          "id": "P4-03",
+          "title": "Final Records Verification and Recommendation",
+          "suggestedCreditHours": 0,
+          "standard": "Verify task-book items, certifications, course completions, medical approvals, and fit-test records in the appropriate District systems. Confirm safe, professional, reliable performance within current qualifications and authorization. The Training Officer or designee gives a written recommendation to the Fire Chief or authorized command representative.",
+          "noAtt": true,
+          "checks": [
+            "Phase One, Two, and Three task pages and phase sign-offs complete",
+            "P4-01 plan items closed (if Phase Four was used)",
+            "FEMA ICS certificates and CPR/AED Healthcare Provider card (P3-04) and other course completions (P3-06) verified",
+            "Medical clearance, fit-test, and MPD records verified in the secure record system",
+            "Response log reviewed (P3-03)"
+          ],
+          "fields": [
+            [
+              "rec",
+              "Training Officer recommendation",
+              0,
+              [
+                "",
+                "Recommend successful completion",
+                "Extend with plan",
+                "Do not recommend"
+              ]
+            ],
+            [
+              "why",
+              "Written recommendation / rationale",
+              1
+            ],
+            [
+              "dc",
+              "Division Chief / command review (name, date)"
+            ],
+            [
+              "fc",
+              "Fire Chief / authorized approval (name, date)"
+            ]
+          ],
+          "signLabel": "Records verified and recommendation made"
+        }
+      ]
+    },
+    {
+      "key": "FIN",
+      "name": "Closeout",
+      "subtitle": "Final acknowledgment & records check",
+      "description": "A completed task-book item does not by itself authorize driving or operating apparatus, a specialized function, independent equipment use, or acting outside current training, certification, medical clearance, or District authorization.",
+      "tasks": [
+        {
+          "id": "FINAL",
+          "title": "Final Probationary Member Acknowledgment and Records Check",
+          "suggestedCreditHours": 0,
+          "standard": "I acknowledge that this task book records training, supervised practice, and evaluation completed during my probationary period with Clark County Fire District 13. I am responsible for asking questions when unsure, following District policies and supervisor direction, maintaining qualifications, and promptly reporting safety concerns, exposures, injuries, and equipment deficiencies.",
+          "noAtt": true,
+          "checks": [
+            "Task book filed in member training record",
+            "Academy records attached",
+            "Fit-test / MPD documentation verified in secure record system",
+            "Final review recorded"
+          ],
+          "fields": [
+            [
+              "adm",
+              "Administrative notes",
+              1
+            ]
+          ],
+          "signLabel": "Final approval",
+          "memberAck": "I acknowledge the statement above and that a completed task-book item does not by itself authorize me to act outside my current training, certification, medical clearance, or District authorization."
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "tasks": 60,
+    "checklistItems": 175,
+    "approvedEvaluations": 235,
+    "suggestedCreditHours": 175
+  }
+}

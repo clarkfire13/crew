@@ -1,0 +1,319 @@
+{
+  "schemaVersion": 1,
+  "EXAMPLE_ONLY": true,
+  "note": "Fictional demo data from the prototype. Do NOT import into production. Use only for tests: expected results are Bo Duke=reminder_due (latest Mar 31), Morgan Champ=inactive_review (latest Mar 31), Wyatt And=active, Dillon Danger=active.",
+  "records": [
+    {
+      "personDisplayName": "Bo Duke",
+      "sessionId": "drill-2027-01-06",
+      "date": "2027-01-06",
+      "status": "present"
+    },
+    {
+      "personDisplayName": "Bo Duke",
+      "sessionId": "drill-2027-01-13",
+      "date": "2027-01-13",
+      "status": "present"
+    },
+    {
+      "personDisplayName": "Bo Duke",
+      "sessionId": "drill-2027-01-20",
+      "date": "2027-01-20",
+      "status": "present"
+    },
+    {
+      "personDisplayName": "Bo Duke",
+      "sessionId": "drill-2027-01-27",
+      "date": "2027-01-27",
+      "status": "present"
+    },
+    {
+      "personDisplayName": "Bo Duke",
+      "sessionId": "drill-2027-02-03",
+      "date": "2027-02-03",
+      "status": "present"
+    },
+    {
+      "personDisplayName": "Bo Duke",
+      "sessionId": "drill-2027-02-10",
+      "date": "2027-02-10",
+      "status": "present"
+    },
+    {
+      "personDisplayName": "Bo Duke",
+      "sessionId": "drill-2027-02-17",
+      "date": "2027-02-17",
+      "status": "present"
+    },
+    {
+      "personDisplayName": "Bo Duke",
+      "sessionId": "drill-2027-02-24",
+      "date": "2027-02-24",
+      "status": "present"
+    },
+    {
+      "personDisplayName": "Bo Duke",
+      "sessionId": "drill-2027-03-03",
+      "date": "2027-03-03",
+      "status": "present"
+    },
+    {
+      "personDisplayName": "Bo Duke",
+      "sessionId": "drill-2027-03-10",
+      "date": "2027-03-10",
+      "status": "present"
+    },
+    {
+      "personDisplayName": "Bo Duke",
+      "sessionId": "drill-2027-03-17",
+      "date": "2027-03-17",
+      "status": "present"
+    },
+    {
+      "personDisplayName": "Bo Duke",
+      "sessionId": "drill-2027-03-24",
+      "date": "2027-03-24",
+      "status": "absent_unexcused"
+    },
+    {
+      "personDisplayName": "Bo Duke",
+      "sessionId": "drill-2027-03-31",
+      "date": "2027-03-31",
+      "status": "absent_unexcused"
+    },
+    {
+      "personDisplayName": "Wyatt And",
+      "sessionId": "drill-2027-01-06",
+      "date": "2027-01-06",
+      "status": "present"
+    },
+    {
+      "personDisplayName": "Wyatt And",
+      "sessionId": "drill-2027-01-13",
+      "date": "2027-01-13",
+      "status": "present"
+    },
+    {
+      "personDisplayName": "Wyatt And",
+      "sessionId": "drill-2027-01-20",
+      "date": "2027-01-20",
+      "status": "absent_excused"
+    },
+    {
+      "personDisplayName": "Wyatt And",
+      "sessionId": "drill-2027-01-27",
+      "date": "2027-01-27",
+      "status": "present"
+    },
+    {
+      "personDisplayName": "Wyatt And",
+      "sessionId": "drill-2027-02-03",
+      "date": "2027-02-03",
+      "status": "present"
+    },
+    {
+      "personDisplayName": "Wyatt And",
+      "sessionId": "drill-2027-02-10",
+      "date": "2027-02-10",
+      "status": "absent_unexcused"
+    },
+    {
+      "personDisplayName": "Wyatt And",
+      "sessionId": "drill-2027-02-17",
+      "date": "2027-02-17",
+      "status": "present"
+    },
+    {
+      "personDisplayName": "Wyatt And",
+      "sessionId": "drill-2027-02-24",
+      "date": "2027-02-24",
+      "status": "present"
+    },
+    {
+      "personDisplayName": "Wyatt And",
+      "sessionId": "drill-2027-03-03",
+      "date": "2027-03-03",
+      "status": "present"
+    },
+    {
+      "personDisplayName": "Wyatt And",
+      "sessionId": "drill-2027-03-10",
+      "date": "2027-03-10",
+      "status": "present"
+    },
+    {
+      "personDisplayName": "Wyatt And",
+      "sessionId": "drill-2027-03-17",
+      "date": "2027-03-17",
+      "status": "present"
+    },
+    {
+      "personDisplayName": "Wyatt And",
+      "sessionId": "drill-2027-03-24",
+      "date": "2027-03-24",
+      "status": "present"
+    },
+    {
+      "personDisplayName": "Wyatt And",
+      "sessionId": "drill-2027-03-31",
+      "date": "2027-03-31",
+      "status": "present"
+    },
+    {
+      "personDisplayName": "Morgan Champ",
+      "sessionId": "drill-2027-01-06",
+      "date": "2027-01-06",
+      "status": "present"
+    },
+    {
+      "personDisplayName": "Morgan Champ",
+      "sessionId": "drill-2027-01-13",
+      "date": "2027-01-13",
+      "status": "present"
+    },
+    {
+      "personDisplayName": "Morgan Champ",
+      "sessionId": "drill-2027-01-20",
+      "date": "2027-01-20",
+      "status": "present"
+    },
+    {
+      "personDisplayName": "Morgan Champ",
+      "sessionId": "drill-2027-01-27",
+      "date": "2027-01-27",
+      "status": "present"
+    },
+    {
+      "personDisplayName": "Morgan Champ",
+      "sessionId": "drill-2027-02-03",
+      "date": "2027-02-03",
+      "status": "present"
+    },
+    {
+      "personDisplayName": "Morgan Champ",
+      "sessionId": "drill-2027-02-10",
+      "date": "2027-02-10",
+      "status": "present"
+    },
+    {
+      "personDisplayName": "Morgan Champ",
+      "sessionId": "drill-2027-02-17",
+      "date": "2027-02-17",
+      "status": "present"
+    },
+    {
+      "personDisplayName": "Morgan Champ",
+      "sessionId": "drill-2027-02-24",
+      "date": "2027-02-24",
+      "status": "present"
+    },
+    {
+      "personDisplayName": "Morgan Champ",
+      "sessionId": "drill-2027-03-03",
+      "date": "2027-03-03",
+      "status": "present"
+    },
+    {
+      "personDisplayName": "Morgan Champ",
+      "sessionId": "drill-2027-03-10",
+      "date": "2027-03-10",
+      "status": "present"
+    },
+    {
+      "personDisplayName": "Morgan Champ",
+      "sessionId": "drill-2027-03-17",
+      "date": "2027-03-17",
+      "status": "absent_unexcused"
+    },
+    {
+      "personDisplayName": "Morgan Champ",
+      "sessionId": "drill-2027-03-24",
+      "date": "2027-03-24",
+      "status": "absent_unexcused"
+    },
+    {
+      "personDisplayName": "Morgan Champ",
+      "sessionId": "drill-2027-03-31",
+      "date": "2027-03-31",
+      "status": "absent_unexcused"
+    },
+    {
+      "personDisplayName": "Dillon Danger",
+      "sessionId": "drill-2027-01-06",
+      "date": "2027-01-06",
+      "status": "present"
+    },
+    {
+      "personDisplayName": "Dillon Danger",
+      "sessionId": "drill-2027-01-13",
+      "date": "2027-01-13",
+      "status": "present"
+    },
+    {
+      "personDisplayName": "Dillon Danger",
+      "sessionId": "drill-2027-01-20",
+      "date": "2027-01-20",
+      "status": "present"
+    },
+    {
+      "personDisplayName": "Dillon Danger",
+      "sessionId": "drill-2027-01-27",
+      "date": "2027-01-27",
+      "status": "present"
+    },
+    {
+      "personDisplayName": "Dillon Danger",
+      "sessionId": "drill-2027-02-03",
+      "date": "2027-02-03",
+      "status": "absent_excused"
+    },
+    {
+      "personDisplayName": "Dillon Danger",
+      "sessionId": "drill-2027-02-10",
+      "date": "2027-02-10",
+      "status": "present"
+    },
+    {
+      "personDisplayName": "Dillon Danger",
+      "sessionId": "drill-2027-02-17",
+      "date": "2027-02-17",
+      "status": "present"
+    },
+    {
+      "personDisplayName": "Dillon Danger",
+      "sessionId": "drill-2027-02-24",
+      "date": "2027-02-24",
+      "status": "present"
+    },
+    {
+      "personDisplayName": "Dillon Danger",
+      "sessionId": "drill-2027-03-03",
+      "date": "2027-03-03",
+      "status": "present"
+    },
+    {
+      "personDisplayName": "Dillon Danger",
+      "sessionId": "drill-2027-03-10",
+      "date": "2027-03-10",
+      "status": "present"
+    },
+    {
+      "personDisplayName": "Dillon Danger",
+      "sessionId": "drill-2027-03-17",
+      "date": "2027-03-17",
+      "status": "present"
+    },
+    {
+      "personDisplayName": "Dillon Danger",
+      "sessionId": "drill-2027-03-24",
+      "date": "2027-03-24",
+      "status": "present"
+    },
+    {
+      "personDisplayName": "Dillon Danger",
+      "sessionId": "drill-2027-03-31",
+      "date": "2027-03-31",
+      "status": "present"
+    }
+  ]
+}

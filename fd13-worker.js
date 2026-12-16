@@ -6,8 +6,8 @@
 //    What the person may do comes only from this app's own database.
 //  * A person is known by their Microsoft id (oid). A valid token does not make a person a member: an
 //    administrator links the Microsoft account to a person record first.
-//  * Tokens from a shared computer (shared: true) are refused on every route except the attendance routes.
-//    There are no attendance routes yet, so they are refused everywhere.
+//  * Tokens from a shared computer (shared: true) are refused on every route except: who am I, the drill schedule,
+//    the roll call and recording attendance. On a shared computer nobody has administrator or officer powers.
 //  * Administrator routes also need a Microsoft sign-in on that device in the last 30 days.
 //  * The name on every record comes from the token or the database, never from the request body.
 //  * Nothing is deleted. Every write adds a row to audit_log: who, when, what, before and after.
@@ -16,7 +16,7 @@
 //
 // No secrets are in this file. ADMIN_OIDS (a Cloudflare variable) names the first administrator(s).
 
-const VERSION = '0.2.0';
+const VERSION = '0.4.0';
 const APP = 'fd13';
 const ORIGINS = ['https://crew.clarkfire13.org'];
 const LEVELS = ['basic', 'super', 'chief'];
@@ -208,7 +208,711 @@ function personFields(b) {
   return f;
 }
 
+// ================================================================ DRILLS (module key: drills) ==========
+// Wednesday-night volunteer drill attendance. Rules from drills/reference/drill-tracker-detailed-notes.md (Chief Andrus).
+// Roster: active (not archived) people whose type is volunteer or probationary.
+// Nothing is deleted: a correction voids the live record (with a reason) and adds a new one.
+// Excuse reasons and affiliation actions are personnel information: Training Officer, chiefs and the member only.
+
+const DRILL_YEAR = 2027;
+const DRILL_HOLIDAYS = { 2027: ['2027-01-01', '2027-01-18', '2027-02-15', '2027-05-31', '2027-06-18', '2027-07-05', '2027-09-06', '2027-10-11', '2027-11-11', '2027-11-25', '2027-12-24'] };
+const DRILL_DEFAULTS = { credit_hours: '2.50', reminder_at: '2', review_at: '3', location: 'Station 131' };
+const ATT = ['present', 'absent_unexcused', 'absent_excused'];
+const AFF_KINDS = ['reminder_sent', 'review_opened', 'kept_active', 'set_inactive', 'reinstated'];
+
+function roles(me, shared) {
+  const lvl = me.level, to = !!me.training_officer, admin = !!me.admin;
+  const chiefish = lvl === 'chief' || to || admin;
+  return {
+    drillsAll: !shared && chiefish,                                  // sees every volunteer and the notices
+    drillsShift: !shared && !chiefish && lvl === 'super',            // sees the volunteers on their own shift
+    takeAttendance: !!lvl || chiefish,                               // any evaluator level, or an officer (also on a shared computer)
+    excuse: !shared && (to || lvl === 'chief' || admin),             // marks an absence excused
+    correctPast: !shared && chiefish,                                 // changes a record on an earlier drill night
+    editSchedule: !shared && (to || lvl === 'chief' || admin),       // topics, cancel a night
+    affiliation: !shared && (to || lvl === 'chief' || admin)         // records reminders and reviews
+  };
+}
+
+// The date in the district (America/Los_Angeles), from en-US parts only.
+function pacDate(ms) {
+  const p = {}; for (const x of new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date(ms))) p[x.type] = x.value;
+  return p.year + '-' + p.month + '-' + p.day;
+}
+function pacOffset(dateStr) {   // "-08:00" or "-07:00" for 18:30 on that date
+  const d = new Date(dateStr + 'T12:00:00Z');
+  const p = {}; for (const x of new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', timeZoneName: 'shortOffset' }).formatToParts(d)) p[x.type] = x.value;
+  const mm = /GMT([+-]\d+)/.exec(p.timeZoneName || ''); const h = mm ? Number(mm[1]) : -8;
+  return (h < 0 ? '-' : '+') + String(Math.abs(h)).padStart(2, '0') + ':00';
+}
+
+function generateSessions(year) {
+  const out = []; const hol = new Set(DRILL_HOLIDAYS[year] || []);
+  let d = new Date(Date.UTC(year, 0, 1)); while (d.getUTCDay() !== 3) d = new Date(d.getTime() + 864e5);
+  for (; d.getUTCFullYear() === year; d = new Date(d.getTime() + 7 * 864e5)) {
+    const ds = d.toISOString().slice(0, 10); if (hol.has(ds)) continue;
+    const nth = Math.floor((d.getUTCDate() - 1) / 7) + 1, off = pacOffset(ds);
+    out.push({ id: 'drill-' + ds, date: ds, starts_at: ds + 'T18:30:00' + off, ends_at: ds + 'T21:00:00' + off, type: nth === 3 ? 'otep' : 'weekly', fifth: nth === 5 ? 1 : 0 });
+  }
+  return out;
+}
+
+const drillsReady = new WeakSet();
+async function ensureDrills(db) {
+  if (drillsReady.has(db)) return;
+  await db.batch([
+    db.prepare(`CREATE TABLE IF NOT EXISTS drills_session (id TEXT PRIMARY KEY, date TEXT NOT NULL UNIQUE, starts_at TEXT NOT NULL, ends_at TEXT NOT NULL,
+      type TEXT NOT NULL, fifth_wed INTEGER NOT NULL DEFAULT 0, required INTEGER NOT NULL DEFAULT 1, credit_hours TEXT NOT NULL DEFAULT '2.50', topic TEXT,
+      location TEXT DEFAULT 'Station 131', status TEXT NOT NULL DEFAULT 'scheduled', cancel_reason TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS drills_attendance (id INTEGER PRIMARY KEY AUTOINCREMENT, session_id TEXT NOT NULL, person_id TEXT NOT NULL,
+      status TEXT NOT NULL, excuse_reason TEXT, hours_credited TEXT NOT NULL, recorded_by TEXT NOT NULL, recorded_by_name TEXT, recorded_at TEXT NOT NULL,
+      shared INTEGER NOT NULL DEFAULT 0, voided_at TEXT, voided_by TEXT, void_reason TEXT)`),
+    db.prepare(`CREATE UNIQUE INDEX IF NOT EXISTS drills_attendance_one_live ON drills_attendance(session_id, person_id) WHERE voided_at IS NULL`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS drills_affiliation_action (id INTEGER PRIMARY KEY AUTOINCREMENT, person_id TEXT NOT NULL, kind TEXT NOT NULL,
+      streak_at_action INTEGER NOT NULL, latest_miss_date TEXT, method TEXT, note TEXT, actor_id TEXT NOT NULL, actor_name TEXT, created_at TEXT NOT NULL)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS drills_setting (k TEXT PRIMARY KEY, v TEXT NOT NULL, updated_at TEXT NOT NULL, updated_by TEXT)`)
+  ]);
+  const t = nowIso();
+  const have = await db.prepare('SELECT COUNT(*) AS n FROM drills_session WHERE date LIKE ?').bind(DRILL_YEAR + '-%').first();
+  if (!have || !have.n) {
+    await db.batch(generateSessions(DRILL_YEAR).map(x => db.prepare('INSERT OR IGNORE INTO drills_session (id, date, starts_at, ends_at, type, fifth_wed, credit_hours, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?)')
+      .bind(x.id, x.date, x.starts_at, x.ends_at, x.type, x.fifth, DRILL_DEFAULTS.credit_hours, t, t)));
+  }
+  drillsReady.add(db);
+}
+async function drillSettings(db) {
+  const r = ((await db.prepare('SELECT k, v FROM drills_setting').all()).results || []);
+  const s = Object.assign({}, DRILL_DEFAULTS); r.forEach(x => s[x.k] = x.v);
+  return { credit_hours: s.credit_hours, reminder_at: Number(s.reminder_at) || 2, review_at: Number(s.review_at) || 3, location: s.location };
+}
+
+// Standing for one person, exactly as §5.1: unrecorded and excused nights are skipped; only "present" resets.
+function standing(sessions, recs, today, set) {
+  let run = 0, latest = null, p = 0, u = 0, e = 0;
+  for (const s of sessions) {
+    if (s.date > today || s.status === 'cancelled') continue;
+    const r = recs[s.id]; if (!r) continue;
+    if (r.status === 'present') { run = 0; latest = null; p++; }
+    else if (r.status === 'absent_unexcused') { run++; latest = s.date; u++; }
+    else if (r.status === 'absent_excused') e++;
+  }
+  const den = p + u + e;
+  const pct = den ? Math.floor((100 * (p + e)) / den + 0.5) : 0;
+  const status = run >= set.review_at ? 'inactive_review' : run >= set.reminder_at ? 'reminder_due' : run === 1 ? 'one_miss' : 'active';
+  return { streak: run, status, latest_miss: latest, pct, present: p, unexcused: u, excused: e, held: den };
+}
+
+async function drillsState(db, env) {
+  await ensureDrills(db);
+  const today = pacDate(Date.now()), set = await drillSettings(db);
+  const sessions = ((await db.prepare('SELECT * FROM drills_session WHERE date LIKE ? ORDER BY date').bind(DRILL_YEAR + '-%').all()).results || []);
+  const roster = ((await db.prepare("SELECT person_id, display_name, shift, member_type, status FROM people WHERE status != 'archived' AND member_type IN ('volunteer','probationary') ORDER BY display_name COLLATE NOCASE").all()).results || []);
+  const att = ((await db.prepare('SELECT session_id, person_id, status, excuse_reason, recorded_at, recorded_by_name FROM drills_attendance WHERE voided_at IS NULL').all()).results || []);
+  const byPerson = {}; for (const a of att) (byPerson[a.person_id] ??= {})[a.session_id] = a;
+  const acts = ((await db.prepare('SELECT * FROM drills_affiliation_action ORDER BY id').all()).results || []);
+  const people = roster.map(p => Object.assign({}, p, { standing: standing(sessions, byPerson[p.person_id] || {}, today, set) }));
+  const notices = [];
+  for (const p of people) {
+    const st = p.standing; if (st.streak < set.reminder_at) continue;
+    const need = st.streak >= set.review_at ? 'review' : 'reminder';
+    const mine = acts.filter(a => a.person_id === p.person_id && a.latest_miss_date === st.latest_miss);
+    const done = need === 'reminder' ? mine.find(a => a.kind === 'reminder_sent') : mine.find(a => ['kept_active', 'set_inactive', 'reinstated'].includes(a.kind));
+    notices.push({ person_id: p.person_id, display_name: p.display_name, need, streak: st.streak, latest_miss: st.latest_miss, done: done ? { kind: done.kind, at: done.created_at, by: done.actor_name } : null });
+  }
+  notices.sort((a, b) => b.streak - a.streak || a.display_name.localeCompare(b.display_name));
+  return { today, set, sessions, people, byPerson, notices, acts };
+}
+
+const sessionOut = s => ({ id: s.id, date: s.date, starts_at: s.starts_at, ends_at: s.ends_at, type: s.type, fifth_wed: !!s.fifth_wed, credit_hours: s.credit_hours, topic: s.topic || null, location: s.location, status: s.status, cancel_reason: s.status === 'cancelled' ? (s.cancel_reason || null) : null });
+
+// TV-safe: no people, no attendance, no excuses, no affiliation.
+async function drillsTv(request, db, path) {
+  await ensureDrills(db);
+  const today = pacDate(Date.now());
+  const rows = ((await db.prepare("SELECT * FROM drills_session WHERE date >= ? ORDER BY date LIMIT 8").bind(today).all()).results || []);
+  const clean = s => ({ date: s.date, starts_at: s.starts_at, ends_at: s.ends_at, type: s.type, topic: s.topic || null, location: s.location, status: s.status });
+  if (path === '/api/drills/v1/tv/next') return json(request, 200, { next: rows[0] ? clean(rows[0]) : null });
+  if (path === '/api/drills/v1/tv/schedule') return json(request, 200, { sessions: rows.map(clean) });
+  return say(request, 404, 'This address is not in the app.');
+}
+
+async function drillsRoute(request, env, db, path, m, me, actor, R, tok) {
+  await ensureDrills(db);
+  const actorName = me.display_name;
+
+  // The schedule: every member (and a shared computer) may read it.
+  if (path === '/api/drills/v1/sessions' && m === 'GET') {
+    const st = await drillsState(db, env);
+    return json(request, 200, { today: st.today, settings: st.set, sessions: st.sessions.map(sessionOut) });
+  }
+
+  // My own record and standing.
+  if (path === '/api/drills/v1/me' && m === 'GET') {
+    if (tok.shared) return say(request, 403, 'Use your own phone or computer for this.');
+    const st = await drillsState(db, env);
+    const mine = st.byPerson[me.person_id] || {};
+    const onRoster = st.people.find(p => p.person_id === me.person_id);
+    const s = standing(st.sessions, mine, st.today, st.set);
+    const history = st.sessions.filter(x => mine[x.id]).map(x => ({ session_id: x.id, date: x.date, type: x.type, status: mine[x.id].status, excuse_reason: mine[x.id].excuse_reason || null })).reverse();
+    const next = st.sessions.find(x => x.date >= st.today && x.status !== 'cancelled');
+    return json(request, 200, { today: st.today, on_roster: !!onRoster, standing: s, history, next: next ? sessionOut(next) : null, settings: st.set });
+  }
+
+  // The chart: the Training Officer and chiefs see everyone; a Shift Supervisor sees their own shift.
+  if (path === '/api/drills/v1/chart' && m === 'GET') {
+    if (!R.drillsAll && !R.drillsShift) return say(request, 403, 'Only officers can see the attendance chart.');
+    const st = await drillsState(db, env);
+    const people = R.drillsAll ? st.people : st.people.filter(p => p.shift && p.shift === me.shift);
+    const ids = new Set(people.map(p => p.person_id));
+    const cells = {}; for (const p of people) { cells[p.person_id] = {}; for (const [sid, a] of Object.entries(st.byPerson[p.person_id] || {})) cells[p.person_id][sid] = R.excuse ? { s: a.status, r: a.excuse_reason || null } : { s: a.status }; }
+    return json(request, 200, { today: st.today, settings: st.set, sessions: st.sessions.map(sessionOut), people: people.map(p => ({ person_id: p.person_id, display_name: p.display_name, shift: p.shift, member_type: p.member_type, standing: p.standing })),
+      cells, notices: R.drillsAll ? st.notices : [], scope: R.drillsAll ? 'all' : 'shift' });
+  }
+
+  // Roll call for one night: names and the live status only (no reasons, no standing). A shared computer may use it.
+  if (path === '/api/drills/v1/roll' && m === 'GET') {
+    if (!R.takeAttendance) return say(request, 403, 'Only an officer or an evaluator can take attendance.');
+    const st = await drillsState(db, env);
+    const url = new URL(request.url); const sid = url.searchParams.get('session') || '';
+    const s = st.sessions.find(x => x.id === sid) || st.sessions.find(x => x.date === st.today);
+    if (!s) return json(request, 200, { today: st.today, session: null, people: [] });
+    if (s.date !== st.today && !R.correctPast) return say(request, 403, 'You can take attendance only on the drill night.');
+    if (s.date > st.today) return say(request, 400, 'This drill night has not happened yet.');
+    return json(request, 200, { today: st.today, session: sessionOut(s), canExcuse: R.excuse,
+      people: st.people.map(p => ({ person_id: p.person_id, display_name: p.display_name, shift: p.shift, status: (st.byPerson[p.person_id] || {})[s.id] ? st.byPerson[p.person_id][s.id].status : null })) });
+  }
+
+  // Record one person for one night.
+  if (path === '/api/drills/v1/attendance' && m === 'POST') {
+    if (!R.takeAttendance) return say(request, 403, 'Only an officer or an evaluator can take attendance.');
+    const b = await readBody(request);
+    const sid = clean(b.session_id, 40), pid = clean(b.person_id, 40);
+    const status = b.status === null ? null : (ATT.includes(b.status) ? b.status : undefined);
+    if (status === undefined) return say(request, 400, 'The attendance status is not correct.');
+    const st = await drillsState(db, env);
+    const s = st.sessions.find(x => x.id === sid); if (!s) return say(request, 404, 'This drill night is not in the app.');
+    if (s.status === 'cancelled') return say(request, 400, 'This drill night was cancelled.');
+    if (s.date > st.today) return say(request, 400, 'This drill night has not happened yet.');
+    if (s.date !== st.today && !R.correctPast) return say(request, 403, 'Only the Training Officer or a chief can change an earlier drill night.');
+    const p = st.people.find(x => x.person_id === pid); if (!p) return say(request, 404, 'This person is not on the drill roster.');
+    if (pid === me.person_id && !R.correctPast) return say(request, 403, 'You cannot record your own attendance.');
+    const live = (st.byPerson[pid] || {})[sid] || null;
+    if (status === 'absent_excused' && !R.excuse) return say(request, 403, 'Only the Training Officer or a chief can excuse an absence.');
+    if (live && live.status === 'absent_excused' && !R.excuse) return say(request, 403, 'Only the Training Officer or a chief can change an excused absence.');
+    const reason = status === 'absent_excused' ? (clean(b.excuse_reason, 200) ?? null) : null;
+    if (status === 'absent_excused' && !reason) return say(request, 400, 'Enter the reason for the excused absence.');
+    if (live && live.status === status && (live.excuse_reason || null) === reason) return json(request, 200, { ok: true, unchanged: true, status });
+    const t = nowIso();
+    const voidReason = clean(b.void_reason, 200) || (status === null ? 'Cleared' : 'Changed to ' + status.replace(/_/g, ' '));
+    const stmts = [];
+    if (live) stmts.push(db.prepare('UPDATE drills_attendance SET voided_at = ?, voided_by = ?, void_reason = ? WHERE session_id = ? AND person_id = ? AND voided_at IS NULL').bind(t, me.person_id, voidReason, sid, pid));
+    if (status) stmts.push(db.prepare('INSERT INTO drills_attendance (session_id, person_id, status, excuse_reason, hours_credited, recorded_by, recorded_by_name, recorded_at, shared) VALUES (?,?,?,?,?,?,?,?,?)')
+      .bind(sid, pid, status, reason, status === 'present' ? s.credit_hours : '0.00', me.person_id, actorName, t, tok.shared ? 1 : 0));
+    stmts.push(auditStmt(db, actor, 'drills', 'drills_attendance', sid + '/' + pid, status ? 'drills.attendance.recorded' : 'drills.attendance.voided',
+      live ? { status: live.status } : null, status ? { status, shared: !!tok.shared } : { void_reason: voidReason }));
+    try { await db.batch(stmts); }
+    catch (e) { if (/UNIQUE/i.test(String(e.message))) return say(request, 409, 'Someone else recorded this person at the same time. Look again.'); throw e; }
+    return json(request, 200, { ok: true, status });
+  }
+
+  // The Training Officer and chiefs: topic, cancel or restore a night.
+  let mm;
+  if ((mm = path.match(/^\/api\/drills\/v1\/sessions\/(drill-\d{4}-\d{2}-\d{2})\/update$/)) && m === 'POST') {
+    if (!R.editSchedule) return say(request, 403, 'Only the Training Officer or a chief can change the schedule.');
+    const b = await readBody(request);
+    const s = await db.prepare('SELECT * FROM drills_session WHERE id = ?').bind(mm[1]).first(); if (!s) return say(request, 404, 'This drill night is not in the app.');
+    const f = {};
+    if (b.topic !== undefined) f.topic = clean(b.topic, 120) ?? null;
+    if (b.status !== undefined) { if (!['scheduled', 'cancelled'].includes(b.status)) return say(request, 400, 'The status is not correct.'); f.status = b.status; f.cancel_reason = b.status === 'cancelled' ? (clean(b.cancel_reason, 200) ?? null) : null;
+      if (b.status === 'cancelled' && !f.cancel_reason) return say(request, 400, 'Enter the reason for the cancellation.'); }
+    const keys = Object.keys(f).filter(k => f[k] !== s[k]); if (!keys.length) return json(request, 200, { session: sessionOut(s), unchanged: true });
+    const b4 = {}, af = {}; keys.forEach(k => { b4[k] = s[k]; af[k] = f[k]; });
+    await db.batch([db.prepare('UPDATE drills_session SET ' + keys.map(k => k + ' = ?').join(', ') + ', updated_at = ? WHERE id = ?').bind(...keys.map(k => f[k]), nowIso(), s.id),
+      auditStmt(db, actor, 'drills', 'drills_session', s.id, 'drills.session.updated', b4, af)]);
+    return json(request, 200, { session: sessionOut(await db.prepare('SELECT * FROM drills_session WHERE id = ?').bind(s.id).first()) });
+  }
+
+  // Affiliation: record a reminder or the review result. The app never sets anyone inactive by itself.
+  if (path === '/api/drills/v1/affiliation' && m === 'POST') {
+    if (!R.affiliation) return say(request, 403, 'Only the Training Officer or a chief can record this.');
+    const b = await readBody(request);
+    if (!AFF_KINDS.includes(b.kind)) return say(request, 400, 'The action is not correct.');
+    const st = await drillsState(db, env);
+    const p = st.people.find(x => x.person_id === b.person_id); if (!p) return say(request, 404, 'This person is not on the drill roster.');
+    if (p.person_id === me.person_id) return say(request, 403, 'You cannot record this for yourself.');
+    const t = nowIso(), method = clean(b.method, 40) ?? null, note = clean(b.note, 300) ?? null;
+    const dup = await db.prepare('SELECT id FROM drills_affiliation_action WHERE person_id = ? AND kind = ? AND latest_miss_date IS ? ').bind(p.person_id, b.kind, p.standing.latest_miss).first();
+    if (dup) return json(request, 200, { ok: true, unchanged: true });
+    await db.batch([db.prepare('INSERT INTO drills_affiliation_action (person_id, kind, streak_at_action, latest_miss_date, method, note, actor_id, actor_name, created_at) VALUES (?,?,?,?,?,?,?,?,?)')
+      .bind(p.person_id, b.kind, p.standing.streak, p.standing.latest_miss, method, note, me.person_id, actorName, t),
+      auditStmt(db, actor, 'drills', 'drills_affiliation_action', p.person_id, 'drills.affiliation.' + b.kind, null, { streak: p.standing.streak, latest_miss: p.standing.latest_miss, method })]);
+    return json(request, 200, { ok: true });
+  }
+
+  return say(request, 404, 'This address is not in the app.');
+}
+
 // ---------------------------------------------------------------- routes -----------------------------
+// ===================== TASK BOOK MODULE =====================
+// Chief Andrus's Probationary Firefighter Task Book (spec: taskbook HANDOFF, prototype v18).
+// Every record is one row in taskbook_entry. Rows are never changed or deleted: a correction voids the row
+// (voided_at, voided_by, void_reason) and, where needed, a new row is written. Every write is audited.
+
+// TB_CATALOG:BEGIN
+const TB_CATALOG = {"source":"CCFD13 Probationary Task Book prototype (claude.ai artifact), version 18, 2026-12-10","phases":[{"key":"P1","name":"Phase One","subtitle":"Orientation · Weeks 1–12 academy · Weeks 13–16 Operational Proficiency","description":"Phase One has three parts. (1) Pre-academy orientation days: the recruit is shown each Operational Proficiency task in a training manner. (2) Weeks 1–12, the NFPA 1010 Firefighter I academy: all 15 chapters of IFSTA Essentials of Fire Fighting, 8th ed., with Weeks 3, 6 and 12 each covering two chapters; Monday 6–9 pm class plus Saturday skills day, about 10.5 hours a week; each week lists its Firefighter I skills to check off. (3) Weeks 13–16, Operational Proficiency: after the academy, the recruit returns to prove skills knowledge on the station tasks shown at orientation (phone answering, SCBA mask washing, bunker gear washing and the rest) and is signed off on each.","tasks":[{"id":"P1-00","title":"Pre-Academy Orientation Days","suggestedCreditHours":2,"standard":"On the orientation days before the academy starts, the shift lead or Training Officer shows the recruit, in a training manner, every Operational Proficiency task (P1-01 to P1-25): what each requires, where its references and equipment are, and the standard the recruit will be held to. Orientation is instruction only; no Operational Proficiency task is signed off at orientation. After the 12-week academy, the recruit returns for the 4-week Operational Proficiency period (Weeks 13–16) to prove skills knowledge on each task. Record orientation time here only, not again in a task's instruction log.","wkLabel":"Before Week 1","noAtt":true,"checks":["Member orientation & administration (P1-01, 05, 08, 21, 24): Welcome Aboard Manual issued; email request process; daily schedule; chain of command; District map","Station readiness & customer service (P1-09, 10, 11, 17, 19): station walk-through, doors, bays, alarm; phone answering and messages; visitor rules; records process","PPE, safety & member care (P1-02, 03, 04, 06, 07, 18, 23, 25): respiratory protection sequence; PPE issue and inspection; bunker gear washing and decon; SCBA mask washing; exposure forms; rehab","Apparatus & equipment (P1-12, 13, 14, 15, 16, 20, 22): apparatus walk-around (no operation); inventories; radios; alerting; cleaning and SDS; deficiency reporting"],"signLabel":"Orientation delivered","memberAck":"I was shown each Operational Proficiency task at orientation and understand I must return in Weeks 13–16 to prove skills knowledge and be signed off on each task.","group":"pre-academy-orientation"},{"id":"AC-01","title":"Academy — Ch. 1: Introduction to the Fire Service and Firefighter Safety","suggestedCreditHours":10.5,"standard":"IFSTA Essentials of Fire Fighting, 8th ed., Firefighter I Ch. 1 (NFPA 1010 Firefighter I). Core focus: Fire service organization, firefighter responsibilities, safety culture, risk reduction, health, wellness, and professional conduct. Knowledge chapter: no skill sheets. Instructors may adjust delivery to the adopted standard edition and the District training plan.","week":1,"academy":true,"noAtt":true,"inst":true,"checks":["Attendance (Monday class and Saturday skills day)","Assigned reading and knowledge check (Ch. 1)","Remediation completed, or none needed"],"signLabel":"Academy week 1 complete","group":"academy"},{"id":"AC-02","title":"Academy — Ch. 2: Operational Scene Safety and Management","suggestedCreditHours":10.5,"standard":"IFSTA Essentials of Fire Fighting, 8th ed., Firefighter I Ch. 2 (NFPA 1010 Firefighter I). Core focus: Scene size-up, risk management, accountability, incident management, zones, hazards, and ICS/NIMS fundamentals. Each skill is demonstrated to the IFSTA skill sheet and the applicable JPR. Instructors may adjust delivery to the adopted standard edition and the District training plan.","week":2,"academy":true,"noAtt":true,"inst":true,"checks":["Attendance (Monday class and Saturday skills day)","Assigned reading and knowledge check (Ch. 2)","Skill: Mount and dismount apparatus safely","Skill: Use the personnel accountability system","Skill: Set up scene control zones and traffic-control devices","Remediation completed, or none needed"],"signLabel":"Academy week 2 complete","group":"academy"},{"id":"AC-03","title":"Academy — Ch. 3–4: Communications; Building Construction","suggestedCreditHours":10.5,"standard":"IFSTA Essentials of Fire Fighting, 8th ed., Firefighter I Ch. 3–4 (NFPA 1010 Firefighter I). Core focus: Radio and interpersonal communications, dispatch information, building systems, construction types, structural features, and collapse indicators. Each skill is demonstrated to the IFSTA skill sheet and the applicable JPR. Instructors may adjust delivery to the adopted standard edition and the District training plan.","week":3,"academy":true,"noAtt":true,"inst":true,"checks":["Attendance (Monday class and Saturday skills day)","Assigned reading and knowledge check (Ch. 3–4)","Skill: Answer a business or non-emergency call","Skill: Receive an emergency call and gather incident information","Skill: Transmit and receive messages on a portable radio","Skill: Transmit emergency traffic (Mayday)","Remediation completed, or none needed"],"signLabel":"Academy week 3 complete","group":"academy"},{"id":"AC-04","title":"Academy — Ch. 5: Fire Dynamics","suggestedCreditHours":10.5,"standard":"IFSTA Essentials of Fire Fighting, 8th ed., Firefighter I Ch. 5 (NFPA 1010 Firefighter I). Core focus: Combustion, heat transfer, fire behavior, smoke, fire development, flow paths, and fireground implications. Knowledge chapter: no skill sheets. Instructors may adjust delivery to the adopted standard edition and the District training plan.","week":4,"academy":true,"noAtt":true,"inst":true,"checks":["Attendance (Monday class and Saturday skills day)","Assigned reading and knowledge check (Ch. 5)","Remediation completed, or none needed"],"signLabel":"Academy week 4 complete","group":"academy"},{"id":"AC-05","title":"Academy — Ch. 6: Firefighter Personal Protective Equipment","suggestedCreditHours":10.5,"standard":"IFSTA Essentials of Fire Fighting, 8th ed., Firefighter I Ch. 6 (NFPA 1010 Firefighter I). Core focus: PPE components, inspection, limitations, SCBA concepts, donning and doffing, contamination reduction, and respiratory protection program awareness. Each skill is demonstrated to the IFSTA skill sheet and the applicable JPR. Instructors may adjust delivery to the adopted standard edition and the District training plan.","week":5,"academy":true,"noAtt":true,"inst":true,"checks":["Attendance (Monday class and Saturday skills day)","Assigned reading and knowledge check (Ch. 6)","Skill: Don and doff structural PPE","Skill: Inspect, clean, and store PPE","Skill: Don and doff SCBA (over-the-head, coat, and seat-mount methods)","Skill: Inspect SCBA","Skill: Clean and sanitize SCBA","Skill: Replace an SCBA cylinder (one- and two-person)","Skill: Refill an SCBA cylinder","Skill: SCBA emergency procedures (low air, malfunction)","Skill: Exit through a restricted passage while wearing SCBA","Remediation completed, or none needed"],"signLabel":"Academy week 5 complete","group":"academy"},{"id":"AC-06","title":"Academy — Ch. 7–8: Portable Fire Extinguishers; Ropes and Knots","suggestedCreditHours":10.5,"standard":"IFSTA Essentials of Fire Fighting, 8th ed., Firefighter I Ch. 7–8 (NFPA 1010 Firefighter I). Core focus: Extinguisher selection and safe use; rope types, inspection, knots, and firefighter applications. Each skill is demonstrated to the IFSTA skill sheet and the applicable JPR. Instructors may adjust delivery to the adopted standard edition and the District training plan.","week":6,"academy":true,"noAtt":true,"inst":true,"checks":["Attendance (Monday class and Saturday skills day)","Assigned reading and knowledge check (Ch. 7–8)","Skill: Inspect a portable fire extinguisher","Skill: Select and operate a stored-pressure water extinguisher","Skill: Select and operate a dry chemical extinguisher","Skill: Select and operate a CO2 extinguisher","Skill: Inspect, clean, and store rope","Skill: Tie the safety knot, half hitch, and clove hitch","Skill: Tie the figure-eight family (figure-eight, bend, on a bight, follow-through)","Skill: Tie the bowline and becket bend","Skill: Hoist tools and equipment (axe, pike pole, ladder, hose line, fan, power tool)","Remediation completed, or none needed"],"signLabel":"Academy week 6 complete","group":"academy"},{"id":"AC-07","title":"Academy — Ch. 9: Ground Ladders","suggestedCreditHours":10.5,"standard":"IFSTA Essentials of Fire Fighting, 8th ed., Firefighter I Ch. 9 (NFPA 1010 Firefighter I). Core focus: Ladder types, inspection, carries, raises, climbing, placement, and safe working practices. Each skill is demonstrated to the IFSTA skill sheet and the applicable JPR. Instructors may adjust delivery to the adopted standard edition and the District training plan.","week":7,"academy":true,"noAtt":true,"inst":true,"checks":["Attendance (Monday class and Saturday skills day)","Assigned reading and knowledge check (Ch. 9)","Skill: Inspect, clean, and maintain ground ladders","Skill: One-firefighter carry and raise","Skill: Two-firefighter carries and raises","Skill: Three- and four-firefighter carries and raises","Skill: Climb a ladder and lock in (leg lock)","Skill: Carry a tool up and down a ladder","Skill: Deploy a roof ladder","Remediation completed, or none needed"],"signLabel":"Academy week 7 complete","group":"academy"},{"id":"AC-08","title":"Academy — Ch. 10: Forcible Entry","suggestedCreditHours":10.5,"standard":"IFSTA Essentials of Fire Fighting, 8th ed., Firefighter I Ch. 10 (NFPA 1010 Firefighter I). Core focus: Building entry considerations, tools, door and window construction, controlled entry, and tool safety. Each skill is demonstrated to the IFSTA skill sheet and the applicable JPR. Instructors may adjust delivery to the adopted standard edition and the District training plan.","week":8,"academy":true,"noAtt":true,"inst":true,"checks":["Attendance (Monday class and Saturday skills day)","Assigned reading and knowledge check (Ch. 10)","Skill: Inspect and maintain forcible entry tools","Skill: Force an inward-swinging door","Skill: Force an outward-swinging door","Skill: Through-the-lock entry","Skill: Force a padlock","Skill: Force windows","Skill: Breach a wall","Remediation completed, or none needed"],"signLabel":"Academy week 8 complete","group":"academy"},{"id":"AC-09","title":"Academy — Ch. 11: Structural Search and Rescue","suggestedCreditHours":10.5,"standard":"IFSTA Essentials of Fire Fighting, 8th ed., Firefighter I Ch. 11 (NFPA 1010 Firefighter I). Core focus: Search priorities, oriented search, victim removal, team integrity, and firefighter safety. Each skill is demonstrated to the IFSTA skill sheet and the applicable JPR. Instructors may adjust delivery to the adopted standard edition and the District training plan.","week":9,"academy":true,"noAtt":true,"inst":true,"checks":["Attendance (Monday class and Saturday skills day)","Assigned reading and knowledge check (Ch. 11)","Skill: Primary search","Skill: Secondary search","Skill: Oriented / wall search with a partner","Skill: Victim drags (incline, blanket, webbing)","Skill: Victim carries (cradle, seat, extremities)","Skill: Assist a victim down a ground ladder","Skill: Firefighter self-rescue and entanglement","Remediation completed, or none needed"],"signLabel":"Academy week 9 complete","group":"academy"},{"id":"AC-10","title":"Academy — Ch. 12: Tactical Ventilation","suggestedCreditHours":10.5,"standard":"IFSTA Essentials of Fire Fighting, 8th ed., Firefighter I Ch. 12 (NFPA 1010 Firefighter I). Core focus: Ventilation principles, coordination with suppression, flow path awareness, and hazards. Each skill is demonstrated to the IFSTA skill sheet and the applicable JPR. Instructors may adjust delivery to the adopted standard edition and the District training plan.","week":10,"academy":true,"noAtt":true,"inst":true,"checks":["Attendance (Monday class and Saturday skills day)","Assigned reading and knowledge check (Ch. 12)","Skill: Horizontal ventilation","Skill: Positive-pressure ventilation","Skill: Negative-pressure ventilation","Skill: Hydraulic ventilation","Skill: Vertical ventilation (sound the roof, cut and open)","Skill: Inspect and maintain ventilation tools and saws","Remediation completed, or none needed"],"signLabel":"Academy week 10 complete","group":"academy"},{"id":"AC-11","title":"Academy — Ch. 13: Fire Hose, Hose Operations, and Hose Streams","suggestedCreditHours":10.5,"standard":"IFSTA Essentials of Fire Fighting, 8th ed., Firefighter I Ch. 13 (NFPA 1010 Firefighter I). Core focus: Hose types, loads, appliances, deployment, advancement, water delivery, and hose stream considerations. Each skill is demonstrated to the IFSTA skill sheet and the applicable JPR. Instructors may adjust delivery to the adopted standard edition and the District training plan.","week":11,"academy":true,"noAtt":true,"inst":true,"checks":["Attendance (Monday class and Saturday skills day)","Assigned reading and knowledge check (Ch. 13)","Skill: Hose rolls (straight, donut, twin donut, self-locking)","Skill: Couple and uncouple hose","Skill: Hose loads (flat, accordion, horseshoe, preconnect)","Skill: Hydrant connection and forward lay","Skill: Reverse lay","Skill: Advance a charged line (level, stairs, ladder, standpipe)","Skill: Replace a burst section","Skill: Operate smooth-bore and fog nozzles","Skill: Inspect, clean, and maintain hose","Remediation completed, or none needed"],"signLabel":"Academy week 11 complete","group":"academy"},{"id":"AC-12","title":"Academy — Ch. 14–15: Fire Suppression; Overhaul, Property Conservation, and Scene Preservation","suggestedCreditHours":10.5,"standard":"IFSTA Essentials of Fire Fighting, 8th ed., Firefighter I Ch. 14–15 (NFPA 1010 Firefighter I). Core focus: Suppression fundamentals, overhaul, extension checks, property conservation, evidence awareness, and post-incident contamination reduction. Each skill is demonstrated to the IFSTA skill sheet and the applicable JPR. Instructors may adjust delivery to the adopted standard edition and the District training plan.","week":12,"academy":true,"noAtt":true,"inst":true,"checks":["Attendance (Monday class and Saturday skills day)","Assigned reading and knowledge check (Ch. 14–15)","Skill: Interior structure fire attack (live fire per NFPA 1403 / 1400)","Skill: Exterior Class A fire attack","Skill: Vehicle fire attack","Skill: Ground cover fire attack","Skill: Control building utilities (gas, electric, water)","Skill: Operate scene lighting and power equipment","Skill: Overhaul and check for extension","Skill: Salvage covers and water removal","Skill: Preserve the scene and evidence","Firefighter I written assessment passed","Remediation completed, or none needed"],"signLabel":"Academy week 12 complete","group":"academy"},{"id":"P1-01","title":"Welcome Aboard Manual Review","suggestedCreditHours":0.5,"standard":"Read the current CCFD13 Welcome Aboard Manual in its entirety. Identify and explain the two key phrases embedded in the reading material. Record the phrases below and discuss their meaning with the shift lead.","week":13,"fields":[["kp1","Key phrase 1"],["kp2","Key phrase 2"]],"group":"operational-proficiency"},{"id":"P1-02","title":"SCBA Full-Face Respirator Fit Testing","suggestedCreditHours":1,"standard":"Complete the required medical clearance and fit-testing process for the assigned full-face SCBA facepiece. Demonstrate correct donning, doffing, seal-check procedures, care, and limitations as directed by the fit-test administrator. Record fit-test documentation in the designated District process.","week":15,"fields":[["mm","Facepiece make / model / size"],["fd","Fit-test date"],["fa","Fit-test administrator"],["rr","Record reference"]],"group":"operational-proficiency"},{"id":"P1-03","title":"Half-Mask N95 Respirator Fit Testing","suggestedCreditHours":0.75,"standard":"Complete required medical clearance and fit testing for the assigned half-mask N95 respirator. Demonstrate correct selection, donning, doffing, user seal check, limitations, and care. A fit test must be completed for the specific make, model, and size as required by the respiratory protection program.","week":15,"fields":[["mm","Respirator make / model / size"],["fd","Fit-test date"],["fa","Fit-test administrator"],["rr","Record reference"]],"group":"operational-proficiency"},{"id":"P1-04","title":"Medical Program Director Respirator Approval","suggestedCreditHours":0.25,"standard":"This is an administrative approval checkpoint, not a member self-certification. Obtain and verify the returned Medical Program Director (MPD) approval for respirator use. Only Division Chief Andrus or Division Chief Boyce may complete the District approval sign-off, and only after the MPD office approval has been received and documented.","week":15,"fields":[["md","MPD approval received — date"],["mr","Reference / record"]],"signNote":"Sign-off by Division Chief Andrus or Division Chief Boyce only.","group":"operational-proficiency"},{"id":"P1-05","title":"Department Email and Agency Network Access","suggestedCreditHours":0.5,"standard":"Request a department-specific agency email account through NCEMS Chief Derek Langdon at d.langdon@northcountryems.org. With a fire shift supervisor, successfully access the assigned department email and authorized agency network resources. Demonstrate basic login, password and security practices, and the ability to locate approved District resources. Do not share passwords.","week":13,"group":"operational-proficiency"},{"id":"P1-06","title":"Turnout Gear Inspection and Care","suggestedCreditHours":0.5,"standard":"Identify each component of issued structural PPE. Demonstrate routine inspection for damage and contamination, correct storage, reporting deficiencies, and separation of contaminated PPE. Follow District procedures and manufacturer instructions.","week":15,"group":"operational-proficiency"},{"id":"P1-07","title":"Turnout Gear Washing and Decontamination","suggestedCreditHours":1,"standard":"Demonstrate the District-approved gross decontamination and laundering process, including when to wash, proper handling and bagging, approved washer/extractor and detergent settings, drying, documentation, and prevention of cross-contamination. Do not use household laundering methods unless specifically authorized.","week":15,"group":"operational-proficiency"},{"id":"P1-08","title":"Station Daily Schedule and Member Responsibilities","suggestedCreditHours":0.25,"standard":"Explain the daily station schedule, assigned duties, training expectations, station readiness responsibilities, and how to communicate schedule conflicts or absences. Locate the current schedule and identify the shift lead.","week":13,"group":"operational-proficiency"},{"id":"P1-09","title":"Station Opening, Closing, and Security","suggestedCreditHours":0.5,"standard":"Demonstrate applicable station opening and closing procedures, access control, securing doors and bays, visitor awareness, alarm and security procedures, and notification of facility issues.","week":14,"group":"operational-proficiency"},{"id":"P1-10","title":"Telephone Answering and Message Handling","suggestedCreditHours":0.5,"standard":"Answer the station telephone professionally using the District-approved greeting. Obtain caller name, callback number, reason for call, urgency, and message details; route calls appropriately. Do not disclose protected information or make unauthorized operational commitments.","week":14,"group":"operational-proficiency"},{"id":"P1-11","title":"Customer Service and Public Interaction","suggestedCreditHours":0.5,"standard":"Demonstrate respectful, professional interaction with residents and visitors. Explain how to receive a concern, remain within role and authority, protect confidential information, document or relay the issue, and notify a supervisor when needed.","week":14,"group":"operational-proficiency"},{"id":"P1-12","title":"Apparatus Daily Inspection — Exterior and Cab","suggestedCreditHours":1.5,"standard":"With an authorized operator, locate and inspect assigned apparatus compartments, exterior condition, tires, wheels, lights, mirrors, windows, cab safety equipment, seat belts, and obvious damage or leaks. Identify and report deficiencies. Do not operate apparatus unless separately authorized.","week":16,"group":"operational-proficiency"},{"id":"P1-13","title":"Apparatus Inventory and Equipment Familiarization","suggestedCreditHours":1,"standard":"Locate assigned tools and equipment, identify their intended use, verify inventory against the District checklist, identify missing or damaged equipment, and return equipment to its designated location. Do not remove equipment or alter inventory without authorization.","week":16,"group":"operational-proficiency"},{"id":"P1-14","title":"Apparatus Start-Up and Equipment Checks (Supervised)","suggestedCreditHours":1.5,"standard":"Under direct supervision and only as permitted by District policy, identify the apparatus start-up and check sequence, warning indicators, fluid and air checks, pump or auxiliary equipment locations, and required documentation. This task does not authorize driving or independent apparatus operation.","week":16,"group":"operational-proficiency"},{"id":"P1-15","title":"Station Cleaning and Sanitation","suggestedCreditHours":0.5,"standard":"Demonstrate assigned daily and weekly cleaning responsibilities, correct product use, safe handling, cleaning of high-touch surfaces, restroom and kitchen care, and separation of clean and contaminated areas. Follow SDS and District infection-control procedures.","week":16,"group":"operational-proficiency"},{"id":"P1-16","title":"Radio and Station Communications","suggestedCreditHours":0.5,"standard":"Identify assigned radios, channels and talkgroups, call signs, radio discipline, emergency traffic priority, and procedures for requesting clarification. Demonstrate a clear, concise radio transmission in a training setting.","week":16,"group":"operational-proficiency"},{"id":"P1-17","title":"Incident Report and Records Awareness","suggestedCreditHours":0.5,"standard":"Locate the District-approved process for incident documentation and records handling. Explain the member's responsibility to provide accurate, timely information and to protect confidential, medical, and personally identifiable information.","week":14,"group":"operational-proficiency"},{"id":"P1-18","title":"PPE, Exposure Reporting, and Infection Control","suggestedCreditHours":0.75,"standard":"Explain exposure recognition, immediate notification, reporting pathways, contaminated equipment handling, hand hygiene, and applicable infection-control practices. Demonstrate the District process for reporting a suspected exposure.","week":15,"group":"operational-proficiency"},{"id":"P1-19","title":"Public Education and Visitor/Tour Procedures","suggestedCreditHours":0.5,"standard":"Explain how to greet visitors, maintain a safe station environment, obtain supervisor direction, protect restricted areas and records, and support approved public education or station tours.","week":14,"group":"operational-proficiency"},{"id":"P1-20","title":"Emergency Notifications and Station Response Readiness","suggestedCreditHours":0.5,"standard":"Explain how station personnel receive and acknowledge dispatch and notifications, move safely to assigned response positions, maintain situational awareness, and follow the shift lead's direction. Demonstrate only in a controlled drill.","week":16,"group":"operational-proficiency"},{"id":"P1-21","title":"District Geography, Stations, and Response Area Familiarization","suggestedCreditHours":0.5,"standard":"Identify District stations, the primary response area, major roads, key landmarks, water sources and hydrants where applicable, and the process for using approved mapping and dispatch resources.","week":13,"group":"operational-proficiency"},{"id":"P1-22","title":"Tools, Equipment, and Deficiency Reporting","suggestedCreditHours":1,"standard":"Demonstrate safe handling, basic inspection, cleaning, storage, and deficiency reporting for assigned hand tools and equipment. Identify equipment that requires specialized training or authorization before use.","week":16,"group":"operational-proficiency"},{"id":"P1-23","title":"Hydration, Rehab, and Member Wellness Procedures","suggestedCreditHours":0.5,"standard":"Explain the District's expectations for hydration, rehabilitation, fatigue reporting, heat and cold stress recognition, and seeking assistance. Identify the supervisor notification process.","week":15,"group":"operational-proficiency"},{"id":"P1-24","title":"Chain of Command and Conduct","suggestedCreditHours":0.25,"standard":"Identify the District chain of command, shift lead responsibilities, expectations for professional conduct, conflict resolution, reporting concerns, and the requirement to follow lawful orders and District policy.","week":13,"group":"operational-proficiency"},{"id":"P1-25","title":"SCBA Facepiece (Mask) Cleaning and Sanitizing","suggestedCreditHours":0.5,"standard":"After use, remove the SCBA facepiece, wash it with District-approved cleaner and water, rinse, disinfect, and air dry per the manufacturer's instructions. Inspect the lens, head harness, exhalation valve, and voice amplifier for damage, report deficiencies, and return the facepiece to its assigned bag or location ready for service. Never share an unsanitized facepiece.","week":15,"group":"operational-proficiency"},{"id":"P1-SO","title":"Phase One Completion Sign-Off","suggestedCreditHours":0,"standard":"Confirm orientation, the academy, and all Operational Proficiency tasks are complete before the member moves to Phase Two.","noAtt":true,"phase":true,"checks":["Pre-academy orientation delivered and acknowledged (P1-00)","All 12 academy weeks signed off (Firefighter I skills) and records attached","All 25 Operational Proficiency tasks signed off (Weeks 13–16)","Respiratory protection sequence complete"],"memberAck":"I acknowledge completion of Phase One.","group":"phase-signoff"}]},{"key":"P2","name":"Phase Two","subtitle":"Months 5–8 · Company integration & special hazards rescue","description":"Firefighter I skills are covered in the Phase One academy. Phase Two integrates the member into the assigned company and adds special hazards rescue: vehicle extrication, low-angle rope rescue, and water rescue. All practical work is in a training setting or under direct supervision.","tasks":[{"id":"P2-01","title":"Crew Communication, Accountability, and Officer Direction","suggestedCreditHours":1,"standard":"During a supervised drill, use the District accountability system correctly, stay with the assigned crew, and acknowledge and repeat back orders from the officer or shift lead. Respond to a personnel accountability report (PAR) request, report task completion and changing conditions, and identify when and how to transmit emergency traffic."},{"id":"P2-02","title":"Roadway Incident Scene Safety","suggestedCreditHours":1,"standard":"Wear high-visibility apparel, exit the apparatus on the protected side, and explain blocking apparatus placement and the safe work zone. Deploy cones or other traffic-control devices as directed and identify vehicle hazards (fuel leaks, airbags, alternative-fuel and electric vehicles) to report to the officer."},{"id":"P2-03","title":"Response Area Water Supply, Maps, and Mutual-Aid Interfaces","suggestedCreditHours":1,"standard":"Building on P1-21, use District maps or mobile data to route to five addresses chosen by the evaluator and name the nearest hydrant or water source for each. Identify neighboring agencies, their apparatus designations, and the radio channels and procedures used on mutual- or automatic-aid incidents."},{"id":"P2-04","title":"On-Scene Contamination Reduction and Rehab","suggestedCreditHours":0.75,"standard":"After a training evolution, perform on-scene gross decontamination of PPE and SCBA, clean exposed skin with District-provided wipes, and bag contaminated gear for transport. Report to rehab, hydrate, and explain the signs that require a member to stay in rehab or seek medical evaluation."},{"id":"P2-05","title":"Vehicle Extrication — Special Hazards Rescue","suggestedCreditHours":4,"standard":"Prerequisite: P2-02 signed off. As part of a rescue crew, size up a vehicle collision, control hazards, and stabilize the vehicle on its wheels, side, and roof. Manage glass, gain access, and create space using District hand and hydraulic tools. Identify airbag, SRS, high-strength steel, and electric or hybrid vehicle hazards, and protect the patient throughout.","checks":["Scene size-up and hazard control (traffic, fuel, battery)","Vehicle stabilization: on wheels, on side, on roof","Glass management","Door removal","Roof flap or removal","Dash roll or lift","Hydraulic tool operation and safety","Airbag / SRS and EV or hybrid vehicle hazards identified","Patient protection during extrication"],"pre":["P2-02"]},{"id":"P2-06","title":"Low Angle Rope Rescue (LARRO) — Setup, Use, and Operations","suggestedCreditHours":4,"standard":"Prerequisite: Academy Week 6 (ropes and knots) signed off. Using the District LARRO rope bag, identify each piece of equipment and explain its purpose, ratings, inspection, and limits. As part of a rope team, build a 3:1 and a 5:1 mechanical advantage system, each with a change of direction, using a snatch block where directed. Fit and check rescuer and patient harnesses. Complete a full system safety check before loading, then haul a load on a low-angle slope using standard commands. Break down, inspect, and repack the bag to District standard.","checks":["Orientation to the LARRO rope bag — layout and contents","Equipment identification and knowledge — purpose, ratings, inspection, limits","3:1 system built with change of direction","5:1 system built with change of direction","Snatch block use — placement and change of direction","Rescuer and patient harnesses — donned, adjusted, and checked","System safety check completed before loading","Hauling a load — commands, team roles, controlled haul","Equipment broken down, inspected, and repacked"],"pre":["AC-06"]},{"id":"P2-07","title":"Swift Water Rescue Awareness","suggestedCreditHours":4,"standard":"Complete District swift water rescue awareness training. Explain the awareness-level role: recognize the hazard, secure the scene, call for qualified water rescue resources, and perform only shore-based actions. Identify moving-water hazards (low-head dams and hydraulics, strainers, foot entrapment, undercut banks, cold water, debris) and read the water (eddies, upstream and downstream V's, current speed). Explain the rescue sequence of talk, reach, throw, row, go, and why structural turnouts are never worn near moving water.","checks":["Awareness-level role and when to call for qualified water rescue resources","Moving-water hazards identified","Reading the water: eddies, V's, current","Rescue sequence: talk, reach, throw, row, go","Water rescue PPE: PFD and helmet; no turnouts near water","Scene control: upstream spotter, downstream safety, keeping bystanders back"]},{"id":"P2-08","title":"Water Rescue Hands-On Skills Day — Moulton Falls Park","suggestedCreditHours":8,"standard":"Prerequisite: P2-07 signed off. At the East Fork Lewis River, Moulton Falls Park, under the lead instructor's site safety plan (upstream spotter, downstream safety, qualified instructors), don and check the water rescue PFD and helmet, deploy a throw bag to the target at the distance the evaluator sets, belay and tend a rope from shore, and use reach tools. Any water entry, such as the defensive swimming position, takes place only as the lead instructor's safety plan allows. Move and care for the subject once ashore, and clean and inspect equipment afterward.","checks":["Site safety briefing attended","PFD and helmet donned and checked","Throw bag deployment hits the target at the set distance","Shore-based belay and rope tending","Reach tool use","Defensive swimming position (only if the safety plan allows water entry)","Subject moved and cared for once ashore","Equipment cleaned, inspected, and returned to service"],"checksOptional":true,"fields":[["lead","Lead instructor"],["cond","River conditions and water temperature"]],"pre":["P2-07"]},{"id":"P2-09","title":"Training Documentation and Authorization Review","suggestedCreditHours":0.5,"standard":"Enter training and response participation in the District records system as permitted by policy, and confirm Phase Two skill sheets and knowledge checks are filed. With the Training Officer, list tasks that need additional training, credentialing, or separate written authorization before the member may perform them.","log":{"name":"Tasks requiring separate authorization","cols":["Task","Requirement","Target date"]}},{"id":"P2-SO","title":"Phase Two Completion Sign-Off","suggestedCreditHours":0,"standard":"Confirm all Phase Two tasks are complete before the member moves to Phase Three.","noAtt":true,"phase":true,"checks":["All 9 Phase Two tasks signed off","Special hazards rescue skill sheets filed","Authorization gaps listed (P2-09)"],"memberAck":"I acknowledge completion of Phase Two."}]},{"key":"P3","name":"Phase Three","subtitle":"Months 9–12 · Operational competency","description":"The member shows consistent, safe performance of assigned duties at the level trained and evaluated, completes wildland and course requirements, and closes out the task book.","tasks":[{"id":"P3-01","title":"Wildland and Wildland-Urban Interface Awareness","suggestedCreditHours":1.5,"standard":"Inspect and don District wildland PPE and carry a fire shelter if issued. Explain LCES (lookouts, communications, escape routes, safety zones) and how fuel, weather, and topography drive fire behavior. As part of a crew, deploy a wildland hose lay or hand line and mop up a training area as directed."},{"id":"P3-02","title":"Post-Incident Equipment Restoration and Exposure Reporting","suggestedCreditHours":1,"standard":"After an incident or full-scale drill, return the apparatus to service: clean, inspect, and restock tools, hose, SCBA, and medical supplies, and report damage. Decontaminate PPE per P1-07, shower within the District time window, and complete the exposure or activity log required by District policy."},{"id":"P3-03","title":"Supervised Incident Response Log","suggestedCreditHours":1,"standard":"Record each emergency response attended during probation within current qualifications. At the end of Phase Three, the Training Officer reviews the log for variety of incident types and safe performance, then signs off.","noAtt":true,"fields":[["min","Minimum responses required (set by Training Officer)"]],"log":{"name":"Responses","cols":["Date","Incident no.","Incident type","Assigned role / tasks","Supervising officer"]},"signLabel":"Log reviewed and meets District requirement"},{"id":"P3-04","title":"Required Certifications — FEMA ICS/NIMS and CPR/AED","suggestedCreditHours":0.5,"standard":"Complete the four FEMA Emergency Management Institute independent-study courses (IS-100, IS-200, IS-700, IS-800) and hold a current American Red Cross CPR/AED card at the Healthcare Provider level (Basic Life Support for healthcare providers). Turn in each completion certificate or card. A Chief Officer scans or uploads each one, verifies the course name, the member's name, and the dates, then checks it off. Only Chief Officers may check off these items and sign this task.","noAtt":true,"checks":["IS-100 Introduction to the Incident Command System","IS-200 Basic ICS for Initial Response","IS-700 An Introduction to the National Incident Management System","IS-800 National Response Framework, An Introduction","American Red Cross CPR/AED — Healthcare Provider level (BLS) card, current"],"chiefChecks":true,"certs":true,"fields":[["cprexp","CPR/AED card expiration date"]],"signLabel":"Required certifications verified"},{"id":"P3-05","title":"Phase Three Scenario Evaluation","suggestedCreditHours":2,"standard":"In a multi-company training scenario chosen by the Training Officer (for example, a residential structure fire with a reported victim), perform as a crew member from dispatch through return to service. Every category below must be rated acceptable to pass.","checks":["Response and scene safety — acceptable","PPE, SCBA, and air management — acceptable","Accountability and crew integrity — acceptable","Radio communications — acceptable","Assigned fireground tasks — acceptable","Return to service and decontamination — acceptable"]},{"id":"P3-06","title":"Other District-Assigned Courses","suggestedCreditHours":0.5,"standard":"Complete any other courses the Training Officer assigns to this member and file the completion certificates. Check off only the courses that apply.","noAtt":true,"checks":["Hazardous materials awareness / operations","First aid / EMS credential (as required)"],"checksOptional":true,"certs":true,"fields":[["oth","Other District-assigned courses (name, date)",1]],"signLabel":"Assigned courses verified"},{"id":"P3-SO","title":"Phase Three Completion Sign-Off","suggestedCreditHours":0,"standard":"Confirm all Phase Three tasks are complete and the member is ready for final review, or open a Phase Four plan.","noAtt":true,"phase":true,"checks":["All 6 Phase Three tasks signed off","Consistent station readiness, customer service, and professional conduct observed","Ready for final review (or Phase Four plan opened)"],"memberAck":"I acknowledge completion of Phase Three."}]},{"key":"P4","name":"Phase Four","subtitle":"Months 13–18 · Extension & final review (if needed)","description":"Use Phase Four only when competencies remain incomplete at the 12-month target or command staff has approved an extension. It is not automatic and does not reduce standards.","tasks":[{"id":"P4-01","title":"Outstanding Competency Remediation Plan","suggestedCreditHours":0,"standard":"List each outstanding task or competency, why it remains incomplete, and the training or practice plan, mentor or evaluator, and target date to close it. The plan is signed by the Training Officer and acknowledged by the member before work begins.","noAtt":true,"fields":[["ext","Extension approved by / date"],["ntd","New target completion date"]],"log":{"name":"Plan items","cols":["Task no.","Outstanding competency","Reason incomplete","Training / practice plan","Mentor / evaluator","Target date","Closed (date)"]},"signLabel":"Plan approved","memberAck":"I have reviewed this remediation plan."},{"id":"P4-02","title":"Extension Progress Reviews","suggestedCreditHours":0,"standard":"Meet at least every 30 days during the extension to review progress against the P4-01 plan. Record whether the member is on track and any changes to the plan.","noAtt":true,"log":{"name":"Reviews","cols":["Date","Items closed since last review","On track? (Y/N)","Plan changes / notes"]},"signLabel":"Extension reviews complete"},{"id":"P4-03","title":"Final Records Verification and Recommendation","suggestedCreditHours":0,"standard":"Verify task-book items, certifications, course completions, medical approvals, and fit-test records in the appropriate District systems. Confirm safe, professional, reliable performance within current qualifications and authorization. The Training Officer or designee gives a written recommendation to the Fire Chief or authorized command representative.","noAtt":true,"checks":["Phase One, Two, and Three task pages and phase sign-offs complete","P4-01 plan items closed (if Phase Four was used)","FEMA ICS certificates and CPR/AED Healthcare Provider card (P3-04) and other course completions (P3-06) verified","Medical clearance, fit-test, and MPD records verified in the secure record system","Response log reviewed (P3-03)"],"fields":[["rec","Training Officer recommendation",0,["","Recommend successful completion","Extend with plan","Do not recommend"]],["why","Written recommendation / rationale",1],["dc","Division Chief / command review (name, date)"],["fc","Fire Chief / authorized approval (name, date)"]],"signLabel":"Records verified and recommendation made"}]},{"key":"FIN","name":"Closeout","subtitle":"Final acknowledgment & records check","description":"A completed task-book item does not by itself authorize driving or operating apparatus, a specialized function, independent equipment use, or acting outside current training, certification, medical clearance, or District authorization.","tasks":[{"id":"FINAL","title":"Final Probationary Member Acknowledgment and Records Check","suggestedCreditHours":0,"standard":"I acknowledge that this task book records training, supervised practice, and evaluation completed during my probationary period with Clark County Fire District 13. I am responsible for asking questions when unsure, following District policies and supervisor direction, maintaining qualifications, and promptly reporting safety concerns, exposures, injuries, and equipment deficiencies.","noAtt":true,"checks":["Task book filed in member training record","Academy records attached","Fit-test / MPD documentation verified in secure record system","Final review recorded"],"fields":[["adm","Administrative notes",1]],"signLabel":"Final approval","memberAck":"I acknowledge the statement above and that a completed task-book item does not by itself authorize me to act outside my current training, certification, medical clearance, or District authorization."}]}],"totals":{"tasks":60,"checklistItems":175,"approvedEvaluations":235,"suggestedCreditHours":175}};
+// TB_CATALOG:END
+
+const TB_LV = { basic: 1, super: 2, chief: 3 };
+const TB_LVNAME = { 1: 'Basic Evaluator', 2: 'Shift Supervisor', 3: 'Chief Officer' };
+const TB_GATE = { P2: 'P1', P3: 'P2', P4: 'P3', FIN: 'P3' };
+const TB_NEXT = { P1: 'P2', P2: 'P3', P3: 'FIN' };
+const TB_KINDS = ['inst', 'att', 'practice', 'check', 'signoff', 'field', 'logrow', 'comment', 'ack', 'advance', 'advclear'];
+const tbReady = new WeakSet();
+
+const TB = (() => {
+  const phases = TB_CATALOG.phases.map(p => ({ key: p.key, name: p.name, tasks: p.tasks.map(t => Object.assign({}, t, { phase_key: p.key })) }));
+  const byId = {}; phases.forEach(p => p.tasks.forEach(t => { byId[t.id] = t; }));
+  const src = String(TB_CATALOG.source || '');
+  const v = (src.match(/version\s+(\d+)/) || [])[1], d = (src.match(/(\d{4}-\d{2}-\d{2})/) || [])[1];
+  return { phases, byId, version: 'v' + (v || '0') + (d ? '-' + d : '') };
+})();
+
+// Port of the prototype's rules (HANDOFF §6). Do not change them without Chief Andrus.
+function tbReqLevel(t) {
+  if (t.id === 'P1-04' || t.id === 'P3-04' || t.id === 'P3-SO' || t.id === 'FINAL' || t.phase_key === 'P4') return 3;
+  if (t.phase || t.academy || t.id === 'P1-00' || t.phase_key === 'P2' || t.phase_key === 'P3') return 2;
+  return 1;
+}
+function tbItemLevel(t) { return t.chiefChecks ? 3 : tbReqLevel(t); }
+function tbIsSkill(t, i) {
+  if (t.phase || t.certs || t.id === 'P1-00' || t.id === 'P3-05' || t.phase_key === 'P4' || t.phase_key === 'FIN') return false;
+  return !/^(Attendance|Assigned reading|Remediation|Firefighter I written)/.test(t.checks[i]);
+}
+function tbPracticeable(t) { return !t.checks && !t.noAtt && !t.phase; }
+
+// The person's evaluator level in the task book. The Training Officer counts as a Chief Officer.
+// On a shared computer nobody has a level.
+function tbMyLevel(me, shared) {
+  if (shared) return 0;
+  const l = TB_LV[me.level] || 0;
+  return me.training_officer ? 3 : l;
+}
+function tbCanManage(me, shared) { return !shared && (!!me.training_officer || me.level === 'chief' || !!me.admin); }
+function tbCanSeeAll(me, shared) { return !shared && (tbMyLevel(me, shared) >= 1 || !!me.admin); }
+
+function tbInitials(name) {
+  const parts = String(name || '').replace(/[,.]/g, ' ').split(/\s+/).filter(Boolean)
+    .filter(w => !/^(lt|capt|cpt|dc|bc|chief|ff|eng|ems|div|batt|lieut|captain|lieutenant|mr|mrs|ms|dr)$/i.test(w));
+  if (String(name || '').includes(',') && parts.length > 1) parts.push(parts.shift()); // "Andrus, Charles" -> CA
+  return parts.slice(0, 3).map(w => w[0].toUpperCase()).join('') || '?';
+}
+function tbHours(v, max) {
+  if (v === undefined || v === null || v === '') return null;
+  const n = Number(v);
+  if (!isFinite(n) || n < 0 || n > (max || 24)) throw fail('bad-value', 'Enter hours from 0 to ' + (max || 24) + '.');
+  return (Math.round(n * 100) / 100).toFixed(2);
+}
+function tbDate(v, today) {
+  const s = clean(v, 10);
+  if (!s) return today;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s) || isNaN(Date.parse(s + 'T12:00:00Z'))) throw fail('bad-value', 'Enter the date as YYYY-MM-DD.');
+  if (s > today) throw fail('bad-value', 'The date cannot be in the future.');
+  return s;
+}
+
+async function ensureTaskbook(db) {
+  if (tbReady.has(db)) return;
+  await db.batch([
+    db.prepare(`CREATE TABLE IF NOT EXISTS taskbook_assignment (book_id TEXT PRIMARY KEY, person_id TEXT NOT NULL UNIQUE, catalog_version TEXT NOT NULL,
+      start_date TEXT, target_date TEXT, mentor_person_id TEXT, archived_at TEXT, created_at TEXT NOT NULL, created_by TEXT NOT NULL, updated_at TEXT NOT NULL)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS taskbook_entry (id INTEGER PRIMARY KEY AUTOINCREMENT, book_id TEXT NOT NULL, task_id TEXT NOT NULL, kind TEXT NOT NULL,
+      item TEXT, data TEXT NOT NULL, by_person TEXT NOT NULL, by_name TEXT, by_level INTEGER NOT NULL DEFAULT 0, self INTEGER NOT NULL DEFAULT 0, at TEXT NOT NULL,
+      voided_at TEXT, voided_by TEXT, voided_by_name TEXT, void_reason TEXT)`),
+    db.prepare(`CREATE INDEX IF NOT EXISTS taskbook_entry_book ON taskbook_entry(book_id, task_id)`),
+    // Only one live check per item, one live sign-off per task, one live member initial per task.
+    db.prepare(`CREATE UNIQUE INDEX IF NOT EXISTS taskbook_entry_one_live ON taskbook_entry(book_id, task_id, kind, item) WHERE voided_at IS NULL AND kind IN ('check','signoff','ack')`)
+  ]);
+  tbReady.add(db);
+}
+
+// Fold the rows of one book into the state of each task.
+function tbFold(rows) {
+  const st = {}; const adv = {};
+  const get = id => st[id] || (st[id] = { inst: [], att: [], practice: {}, checks: {}, signoff: null, fields: {}, log: [], comments: [], ack: null });
+  for (const r of rows) {
+    if (r.voided_at) continue;
+    const d = JSON.parse(r.data || '{}');
+    const e = { id: r.id, at: r.at, by: r.by_person, by_name: r.by_name, level: r.by_level, self: !!r.self, data: d };
+    if (r.kind === 'advance' || r.kind === 'advclear') { (adv[r.task_id] || (adv[r.task_id] = { req: null, clear: null }))[r.kind === 'advance' ? 'req' : 'clear'] = r.at; continue; }
+    const s = get(r.task_id);
+    if (r.kind === 'inst') s.inst.push(e);
+    else if (r.kind === 'att') s.att.push(e);
+    else if (r.kind === 'practice') (s.practice[r.item] || (s.practice[r.item] = [])).push(e);
+    else if (r.kind === 'check') s.checks[r.item] = e;
+    else if (r.kind === 'signoff') s.signoff = e;
+    else if (r.kind === 'field') s.fields[r.item] = e;     // the latest live row wins
+    else if (r.kind === 'logrow') s.log.push(e);
+    else if (r.kind === 'comment') s.comments.push(e);
+    else if (r.kind === 'ack') s.ack = e;
+  }
+  return { st, adv };
+}
+
+function tbBookState(rows) {
+  const { st, adv } = tbFold(rows);
+  const rec = id => st[id] || null;
+  const signed = id => !!(st[id] && st[id].signoff);
+  const phaseDone = k => k === 'P4' ? TB.phases.find(p => p.key === 'P4').tasks.every(t => signed(t.id)) : signed(k === 'FIN' ? 'FINAL' : k + '-SO');
+  const unlocked = k => !TB_GATE[k] || phaseDone(TB_GATE[k]);
+  const missing = k => TB.phases.find(p => p.key === k).tasks.filter(t => !t.phase && !signed(t.id)).map(t => t.id);
+  const advRequest = k => { const a = adv[k]; return a && a.req && !(a.clear && a.clear >= a.req) ? a.req : null; };
+  const status = t => {
+    const r = rec(t.id);
+    if (r && r.signoff) return 'done';
+    if (!unlocked(t.phase_key)) return 'lock';
+    if (!t.phase && advRequest(t.phase_key)) return 'missing';
+    const att = (r && r.att) || [];
+    if (!t.noAtt && att.length >= 5 && !att.some(a => a.data.result === 'Pass')) return 'review';
+    if (r && (r.inst.length || att.length || r.log.length || Object.keys(r.checks).length || Object.keys(r.practice).length || Object.values(r.fields).some(f => f.data.v))) return 'prog';
+    return 'none';
+  };
+  const blockers = t => {
+    const r = rec(t.id) || { checks: {}, att: [] };
+    const out = [];
+    if (t.checks && !t.checksOptional) { const left = t.checks.filter((_, i) => !r.checks[i]).length; if (left) out.push('All ' + t.checks.length + ' checklist items (' + left + ' left)'); }
+    if (t.phase) missing(t.phase_key).forEach(id => out.push(id));
+    if (t.id === 'FINAL') { ['P1', 'P2', 'P3'].forEach(k => missing(k).forEach(id => out.push(id))); ['P1', 'P2', 'P3'].forEach(k => { if (!phaseDone(k)) out.push(k + '-SO'); }); }
+    return out;
+  };
+  const progress = () => {
+    const o = { tasks: 0, signed: 0, items: 0, checked: 0, phases: [] };
+    TB.phases.forEach(p => {
+      const ph = { key: p.key, name: p.name, tasks: 0, signed: 0, items: 0, checked: 0, suggested: 0, logged: 0, done: phaseDone(p.key), unlocked: unlocked(p.key), advance: TB_NEXT[p.key] ? advRequest(p.key) : null, missing: missing(p.key) };
+      p.tasks.forEach(t => {
+        const r = rec(t.id) || {}; ph.tasks++; if (r.signoff) ph.signed++;
+        ph.suggested += Number(t.suggestedCreditHours) || 0;
+        if (t.checks) { ph.items += t.checks.length; t.checks.forEach((_, i) => { if ((r.checks && r.checks[i]) || r.signoff) ph.checked++; }); }
+        ph.logged += tbLogged(r);
+      });
+      ph.total = ph.tasks + ph.items; ph.approved = ph.signed + ph.checked; ph.pct = ph.total ? ph.approved / ph.total : 0;
+      ph.suggested = Math.round(ph.suggested * 100) / 100; ph.logged = Math.round(ph.logged * 100) / 100;
+      o.phases.push(ph); o.tasks += ph.tasks; o.signed += ph.signed; o.items += ph.items; o.checked += ph.checked;
+    });
+    o.total = o.tasks + o.items; o.approved = o.signed + o.checked; o.pct = o.total ? o.approved / o.total : 0;
+    o.percent = Math.round(o.pct * 100);
+    return o;
+  };
+  const hours = () => {
+    const h = { instruction: 0, practice: 0, checks: 0, suggested: 0 };
+    TB.phases.forEach(p => p.tasks.forEach(t => {
+      const r = rec(t.id); h.suggested += Number(t.suggestedCreditHours) || 0; if (!r) return;
+      r.inst.forEach(x => h.instruction += +x.data.hours || 0);
+      r.att.forEach(x => h.checks += +x.data.hours || 0);
+      Object.values(r.checks).forEach(x => h.checks += +x.data.evalHrs || 0);
+      Object.values(r.practice).forEach(l => l.forEach(x => h.practice += +x.data.hrs || 0));
+    }));
+    Object.keys(h).forEach(k => h[k] = (Math.round(h[k] * 100) / 100).toFixed(2));
+    return h;
+  };
+  return { st, rec, signed, phaseDone, unlocked, missing, advRequest, status, blockers, progress, hours };
+}
+function tbLogged(r) {
+  let n = 0; if (!r || !r.inst) return 0;
+  r.inst.forEach(x => n += +x.data.hours || 0); r.att.forEach(x => n += +x.data.hours || 0);
+  Object.values(r.checks).forEach(x => n += +x.data.evalHrs || 0);
+  Object.values(r.practice).forEach(l => l.forEach(x => n += +x.data.hrs || 0));
+  return n;
+}
+
+async function tbLoadBook(db, bookId) {
+  const book = await db.prepare('SELECT * FROM taskbook_assignment WHERE book_id = ?').bind(bookId).first();
+  if (!book) return null;
+  const rows = (await db.prepare('SELECT * FROM taskbook_entry WHERE book_id = ? ORDER BY id').bind(bookId).all()).results || [];
+  return { book, rows };
+}
+
+function tbBookSummary(book, person, s) {
+  const pr = s.progress();
+  return { book_id: book.book_id, person_id: book.person_id, name: person ? person.display_name : '?', member_number: person ? person.member_number : null, shift: person ? person.shift : null,
+    archived: !!book.archived_at, percent: pr.percent, approved: pr.approved, total: pr.total, signed: pr.signed, tasks: pr.tasks, checked: pr.checked, items: pr.items,
+    phase: (pr.phases.find(p => p.unlocked && !p.done) || pr.phases[pr.phases.length - 1]).key,
+    advance: pr.phases.filter(p => p.advance).map(p => ({ phase: p.key, missing: p.missing.length })),
+    review: TB.phases.flatMap(p => p.tasks).filter(t => s.status(t) === 'review').map(t => t.id) };
+}
+
+// The wall TV: counts only, no names (README §4 item 6: names are off until the Chief turns them on).
+async function taskbookTv(request, db) {
+  await ensureTaskbook(db);
+  const books = (await db.prepare('SELECT book_id FROM taskbook_assignment WHERE archived_at IS NULL').all()).results || [];
+  const byPhase = { P1: 0, P2: 0, P3: 0, P4: 0, FIN: 0, done: 0 }; let sum = 0;
+  for (const b of books) {
+    const rows = (await db.prepare('SELECT * FROM taskbook_entry WHERE book_id = ? ORDER BY id').bind(b.book_id).all()).results || [];
+    const s = tbBookState(rows); const pr = s.progress(); sum += pr.percent;
+    if (s.signed('FINAL')) byPhase.done++; else byPhase[(pr.phases.find(p => p.unlocked && !p.done) || { key: 'FIN' }).key]++;
+  }
+  return json(request, 200, { recruits: books.length, averagePercent: books.length ? Math.round(sum / books.length) : 0, byPhase, names: false });
+}
+
+async function taskbookRoute(request, env, db, path, m, me, actor, tok) {
+  await ensureTaskbook(db);
+  const lvl = tbMyLevel(me, tok.shared), manage = tbCanManage(me, tok.shared), seeAll = tbCanSeeAll(me, tok.shared);
+  const today = pacDate(Date.now());
+  let mm;
+
+  // The catalog: every signed-in person may read the blank book.
+  if (path === '/api/taskbook/v1/catalog' && m === 'GET') {
+    return json(request, 200, { version: TB.version, phases: TB.phases.map(p => ({ key: p.key, name: p.name, tasks: p.tasks.map(t => Object.assign({}, t, { reqLevel: tbReqLevel(t), itemLevel: tbItemLevel(t), skills: t.checks ? t.checks.map((_, i) => tbIsSkill(t, i)) : null, practiceable: tbPracticeable(t) })) })),
+      levels: TB_LVNAME, totals: TB_CATALOG.totals });
+  }
+
+  // The books. Evaluators and officers see every book; a member sees only their own.
+  if (path === '/api/taskbook/v1/books' && m === 'GET') {
+    const books = (await db.prepare('SELECT b.*, p.display_name, p.member_number, p.shift FROM taskbook_assignment b JOIN people p ON p.person_id = b.person_id ORDER BY p.display_name COLLATE NOCASE').all()).results || [];
+    const mine = books.filter(b => b.person_id === me.person_id);
+    const list = seeAll ? books : mine;
+    const out = [];
+    for (const b of list) {
+      const rows = (await db.prepare('SELECT * FROM taskbook_entry WHERE book_id = ? ORDER BY id').bind(b.book_id).all()).results || [];
+      out.push(tbBookSummary(b, b, tbBookState(rows)));
+    }
+    return json(request, 200, { books: out, mine: mine[0] ? mine[0].book_id : null, level: lvl, levelName: TB_LVNAME[lvl] || null, canManage: manage, canSeeAll: seeAll, version: TB.version });
+  }
+
+  // Give a person a task book. The Training Officer, a chief or an administrator does this.
+  if (path === '/api/taskbook/v1/books' && m === 'POST') {
+    if (!manage) return say(request, 403, 'Only the Training Officer, a chief or an administrator can give a person a task book.');
+    const b = await readBody(request);
+    const p = b.person_id && await db.prepare('SELECT * FROM people WHERE person_id = ?').bind(String(b.person_id)).first();
+    if (!p || p.status === 'archived') return say(request, 404, 'This person is not in the app.');
+    const mentor = b.mentor_person_id ? await db.prepare('SELECT person_id FROM people WHERE person_id = ? AND status != ?').bind(String(b.mentor_person_id), 'archived').first() : null;
+    if (b.mentor_person_id && !mentor) return say(request, 404, 'The mentor is not in the app.');
+    const t = nowIso();
+    const rec = { book_id: 'tb_' + newId().slice(2), person_id: p.person_id, catalog_version: TB.version, start_date: tbOptDate(b.start_date), target_date: tbOptDate(b.target_date), mentor_person_id: mentor ? mentor.person_id : null, archived_at: null, created_at: t, created_by: me.person_id, updated_at: t };
+    const cols = Object.keys(rec);
+    const r = await db.prepare('INSERT OR IGNORE INTO taskbook_assignment (' + cols.join(',') + ') VALUES (' + cols.map(() => '?').join(',') + ')').bind(...cols.map(k => rec[k])).run();
+    if (!(r.meta && r.meta.changes === 1)) return say(request, 409, 'This person already has a task book.');
+    await auditStmt(db, actor, 'taskbook', 'taskbook_assignment', rec.book_id, 'taskbook.book.created', null, rec).run();
+    return json(request, 200, { book: rec });
+  }
+
+  if ((mm = path.match(/^\/api\/taskbook\/v1\/books\/(tb_[a-z0-9]{10,24})(\/[a-z]+)?$/))) {
+    const loaded = await tbLoadBook(db, mm[1]);
+    if (!loaded) return say(request, 404, 'This task book is not in the app.');
+    const { book, rows } = loaded;
+    const own = book.person_id === me.person_id;
+    if (!seeAll && !own) return say(request, 403, 'You can see only your own task book.');
+    const sub = mm[2] || '';
+
+    if (sub === '' && m === 'GET') {
+      const person = await db.prepare('SELECT display_name, member_number, shift, agency FROM people WHERE person_id = ?').bind(book.person_id).first();
+      const mentor = book.mentor_person_id ? await db.prepare('SELECT display_name FROM people WHERE person_id = ?').bind(book.mentor_person_id).first() : null;
+      const s = tbBookState(rows);
+      const tasks = {};
+      TB.phases.forEach(p => p.tasks.forEach(t => { tasks[t.id] = Object.assign({ status: s.status(t), blockers: s.blockers(t) }, s.rec(t.id) || {}); }));
+      // Drill attendance hours: read only, never counted as practice and never a sign-off (README §4 item 7).
+      await ensureDrills(db);
+      const dh = await db.prepare("SELECT SUM(CAST(hours_credited AS REAL)) AS n FROM drills_attendance WHERE person_id = ? AND status = 'present' AND voided_at IS NULL").bind(book.person_id).first();
+      const hours = Object.assign(s.hours(), { drills: (Math.round(((dh && dh.n) || 0) * 100) / 100).toFixed(2) });
+      return json(request, 200, { book, person, mentor: mentor ? mentor.display_name : null, version: TB.version, progress: s.progress(), hours, tasks,
+        me: { level: lvl, levelName: TB_LVNAME[lvl] || null, own, canManage: manage, initials: tbInitials(me.display_name), name: me.display_name } });
+    }
+
+    // Change the dates or the mentor, or archive / restore the book.
+    if (sub === '/update' && m === 'POST') {
+      if (!manage) return say(request, 403, 'Only the Training Officer, a chief or an administrator can change a task book.');
+      const b = await readBody(request); const f = {};
+      if ('start_date' in b) f.start_date = tbOptDate(b.start_date);
+      if ('target_date' in b) f.target_date = tbOptDate(b.target_date);
+      if ('mentor_person_id' in b) {
+        if (b.mentor_person_id) { const x = await db.prepare('SELECT person_id FROM people WHERE person_id = ? AND status != ?').bind(String(b.mentor_person_id), 'archived').first(); if (!x) return say(request, 404, 'The mentor is not in the app.'); f.mentor_person_id = x.person_id; }
+        else f.mentor_person_id = null;
+      }
+      if ('archived' in b) f.archived_at = b.archived ? (book.archived_at || nowIso()) : null;
+      const keys = Object.keys(f).filter(k => f[k] !== book[k]);
+      if (!keys.length) return json(request, 200, { book, unchanged: true });
+      const t = nowIso(), b4 = {}, af = {}; keys.forEach(k => { b4[k] = book[k]; af[k] = f[k]; });
+      const r = await db.prepare('UPDATE taskbook_assignment SET ' + keys.map(k => k + ' = ?').join(', ') + ', updated_at = ? WHERE book_id = ? AND updated_at = ?').bind(...keys.map(k => f[k]), t, book.book_id, book.updated_at).run();
+      if (!(r.meta && r.meta.changes === 1)) return say(request, 409, 'Someone else changed this task book. Look again, then try again.');
+      await auditStmt(db, actor, 'taskbook', 'taskbook_assignment', book.book_id, 'taskbook.book.updated', b4, af).run();
+      return json(request, 200, { book: Object.assign({}, book, f, { updated_at: t }) });
+    }
+
+    // Write one record.
+    if (sub === '/entry' && m === 'POST') {
+      if (book.archived_at) return say(request, 400, 'This task book is archived. Restore it first.');
+      const b = await readBody(request);
+      const kind = TB_KINDS.includes(b.kind) ? b.kind : null;
+      if (!kind) return say(request, 400, 'The app sent a record the server does not know.');
+      const s = tbBookState(rows);
+      const out = tbCheckEntry({ kind, b, s, lvl, own, me, today });
+      if (out.error) return say(request, out.status || 400, out.error);
+      const t = nowIso();
+      const stmts = out.rows.map(x => db.prepare('INSERT INTO taskbook_entry (book_id, task_id, kind, item, data, by_person, by_name, by_level, self, at) VALUES (?,?,?,?,?,?,?,?,?,?)')
+        .bind(book.book_id, x.task, x.kind, x.item ?? null, JSON.stringify(x.data), me.person_id, me.display_name, lvl, own ? 1 : 0, t));
+      out.rows.forEach(x => stmts.push(auditStmt(db, actor, 'taskbook', 'taskbook_entry', book.book_id + '/' + x.task, tbEvent(x.kind), null, { task: x.task, item: x.item ?? null, data: x.data })));
+      try { await db.batch(stmts); }
+      catch (e) { if (/UNIQUE/i.test(String(e.message))) return say(request, 409, 'Someone else recorded this first. Look again.'); throw e; }
+      return json(request, 200, { ok: true });
+    }
+
+    // Void (undo) one record. The row stays, marked void with the reason.
+    if (sub === '/void' && m === 'POST') {
+      if (book.archived_at) return say(request, 400, 'This task book is archived. Restore it first.');
+      const b = await readBody(request);
+      const reason = clean(b.reason, 300);
+      if (!reason) return say(request, 400, 'Say why you undo this record.');
+      const row = rows.find(r => r.id === Number(b.entry_id));
+      if (!row || row.voided_at) return say(request, 404, 'This record is not in the task book, or it is already undone.');
+      const s = tbBookState(rows);
+      const t = TB.byId[row.task_id];
+      const err = tbCheckVoid({ row, t, s, lvl, own, me });
+      if (err) return say(request, 403, err);
+      const at = nowIso();
+      const r = await db.prepare('UPDATE taskbook_entry SET voided_at = ?, voided_by = ?, voided_by_name = ?, void_reason = ? WHERE id = ? AND voided_at IS NULL').bind(at, me.person_id, me.display_name, reason, row.id).run();
+      if (!(r.meta && r.meta.changes === 1)) return say(request, 409, 'Someone else undid this record first.');
+      await auditStmt(db, actor, 'taskbook', 'taskbook_entry', String(row.id), 'taskbook.' + row.kind + '.voided', { task: row.task_id, item: row.item, data: JSON.parse(row.data) }, { reason }).run();
+      return json(request, 200, { ok: true });
+    }
+  }
+
+  return say(request, 404, 'This address is not in the app.');
+}
+
+function tbOptDate(v) {
+  const s = clean(v, 10); if (!s) return null;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s) || isNaN(Date.parse(s + 'T12:00:00Z'))) throw fail('bad-value', 'Enter the date as YYYY-MM-DD.');
+  return s;
+}
+
+// Decide if one record may be written, and build the rows. Returns { rows } or { error, status }.
+function tbCheckEntry({ kind, b, s, lvl, own, me, today }) {
+  const no = (error, status) => ({ error, status: status || 403 });
+  const evalKinds = ['inst', 'att', 'check', 'signoff', 'field', 'comment', 'advclear'];
+
+  // Advance requests are per phase, not per task.
+  if (kind === 'advance' || kind === 'advclear') {
+    const k = String(b.phase || '');
+    if (!TB_NEXT[k]) return no('Choose Phase One, Two or Three.', 400);
+    if (!s.unlocked(k)) return no('This phase is locked.');
+    if (kind === 'advance') {
+      if (!own && lvl < 1) return no('Only the member or an evaluator can ask to advance.');
+      if (s.phaseDone(k)) return no('This phase is already complete.', 400);
+      return { rows: [{ task: k, kind, data: { missing: s.missing(k) } }] };
+    }
+    if (own) return no('You cannot clear a request in your own task book.');
+    if (lvl < 2) return no('Only a Shift Supervisor or a Chief Officer can clear a request.');
+    if (!s.advRequest(k)) return no('There is no open request for this phase.', 400);
+    return { rows: [{ task: k, kind, data: {} }] };
+  }
+
+  const t = TB.byId[String(b.task || '')];
+  if (!t) return no('This task is not in the task book.', 400);
+  if (!s.unlocked(t.phase_key)) return no('This phase is locked. Nothing can be recorded in it yet.');
+  if (evalKinds.includes(kind) && own) return no('You cannot sign or record evaluations in your own task book.');
+  const r = s.rec(t.id) || { checks: {}, att: [], inst: [], signoff: null, ack: null, fields: {}, practice: {} };
+  const signedNow = !!r.signoff;
+  const notesOk = v => clean(v, 1000);
+
+  if (kind === 'comment') {
+    if (lvl < 1) return no('Only an evaluator can add a comment.');
+    const text = clean(b.text, 2000); if (!text) return no('Write the comment.', 400);
+    return { rows: [{ task: t.id, kind, data: { text } }] };
+  }
+  if (kind === 'ack') {
+    if (!own) return no('Only the member can initial their own task book.');
+    if (!signedNow) return no('This task is not signed off yet.', 400);
+    if (r.ack) return no('You already initialed this task.', 400);
+    return { rows: [{ task: t.id, kind, data: { initials: clean(b.initials, 6) || tbInitials(me.display_name), date: today } }] };
+  }
+  if (signedNow) return no('This task is signed off. Undo the sign-off first to change it.', 400);
+
+  if (kind === 'inst') {
+    if (lvl < 1) return no('Only an evaluator on the roster can log instruction.');
+    return { rows: [{ task: t.id, kind, data: { date: tbDate(b.date, today), shift: pick(b.shift || null, SHIFTS) || null, who: clean(b.who, 80) || me.display_name, time: clean(b.time, 20), hours: tbHours(b.hours) || '0.00' } }] };
+  }
+  if (kind === 'att') {
+    if (lvl < 1) return no('Only an evaluator on the roster can record a proficiency check.');
+    if (t.noAtt) return no('This task has no proficiency check.', 400);
+    const result = b.result === 'Pass' ? 'Pass' : b.result === 'Not yet' ? 'Not yet' : null;
+    if (!result) return no('Choose Pass or Not yet.', 400);
+    return { rows: [{ task: t.id, kind, data: { date: tbDate(b.date, today), shift: pick(b.shift || null, SHIFTS) || null, who: clean(b.who, 80) || me.display_name, time: clean(b.time, 20), hours: tbHours(b.hours) || '0.00', result, notes: notesOk(b.notes) } }] };
+  }
+  if (kind === 'practice') {
+    if (lvl < 1 && !own) return no('Only an evaluator or the member can log practice.');
+    const key = String(b.item || '');
+    const m = key.match(/^i(\d{1,2})$/);
+    if (m) { const i = +m[1]; if (!t.checks || i >= t.checks.length || !tbIsSkill(t, i)) return no('This item does not take practice time.', 400); }
+    else if (key !== 't' || !tbPracticeable(t)) return no('This task does not take practice time.', 400);
+    const hrs = tbHours(b.hrs); if (!hrs || hrs === '0.00') return no('Enter the practice hours.', 400);
+    return { rows: [{ task: t.id, kind, item: key, data: { date: tbDate(b.date, today), hrs, note: clean(b.note, 300), self: own } }] };
+  }
+  if (kind === 'check') {
+    const need = tbItemLevel(t);
+    if (lvl < need) return no('Only a ' + tbNeedText(need) + ' can check off this item.');
+    const i = Number(b.item);
+    if (!t.checks || !Number.isInteger(i) || i < 0 || i >= t.checks.length) return no('This item is not on the task.', 400);
+    if (r.checks[i]) return no('This item is already checked off.', 409);
+    if (t.chiefChecks && !(r.certs && r.certs[i])) return no('Attach the certificate for this item first.', 400);
+    return { rows: [{ task: t.id, kind, item: String(i), data: { date: tbDate(b.date, today), initials: clean(b.initials, 6) || tbInitials(me.display_name), printed: me.display_name, level: lvl, evalHrs: tbHours(b.evalHrs) || '0.00' } }] };
+  }
+  if (kind === 'field') {
+    const need = tbReqLevel(t);
+    if (lvl < need) return no('Only a ' + tbNeedText(need) + ' can fill in this field.');
+    const f = (t.fields || []).find(x => x[0] === b.item);
+    if (!f) return no('This field is not on the task.', 400);
+    let v = clean(b.value, f[2] ? 2000 : 300);
+    if (f[3] && v && !f[3].includes(v)) return no('Choose one of the listed answers.', 400);
+    return { rows: [{ task: t.id, kind, item: f[0], data: { v } }] };
+  }
+  if (kind === 'logrow') {
+    if (!t.log) return no('This task has no table.', 400);
+    if (lvl < 1 && !(own && t.id === 'P3-03')) return no('Only an evaluator can add a row here.');
+    const v = Array.isArray(b.values) ? b.values.slice(0, t.log.cols.length).map(x => clean(x, 300) || '') : [];
+    if (!v.some(Boolean)) return no('Fill in the row.', 400);
+    while (v.length < t.log.cols.length) v.push('');
+    return { rows: [{ task: t.id, kind, data: { v } }] };
+  }
+  if (kind === 'signoff') {
+    const need = tbReqLevel(t);
+    if (lvl < need) return no('Only a ' + tbNeedText(need) + ' can sign this task.');
+    const bl = s.blockers(t);
+    if (bl.length) return no('Before you sign, complete: ' + bl.join(', ') + '.', 400);
+    const rows = [];
+    const pass = r.att.some(a => a.data.result === 'Pass');
+    if (!t.noAtt && !pass) {
+      if (!b.quick) return no('Record a passing proficiency check first.', 400);
+      // The full-book quick sign records one passing check with the hours given.
+      rows.push({ task: t.id, kind: 'att', data: { date: tbDate(b.date, today), shift: null, who: me.display_name, time: null, hours: tbHours(b.hours) || '0.00', result: 'Pass', notes: 'Recorded with the quick sign-off.' } });
+    }
+    rows.push({ task: t.id, kind, data: { date: tbDate(b.date, today), initials: clean(b.initials, 6) || tbInitials(me.display_name), printed: me.display_name, level: lvl } });
+    return { rows };
+  }
+  return no('The app sent a record the server does not know.', 400);
+}
+// Event names agreed in the handoff README §5.1 (<module>.<thing>.<action>).
+function tbEvent(kind) { return kind === 'check' ? 'taskbook.check.recorded' : kind === 'advance' ? 'taskbook.advance.requested' : kind === 'advclear' ? 'taskbook.advance.cleared' : 'taskbook.' + kind + '.created'; }
+function tbNeedText(l) { return l === 1 ? 'listed evaluator' : l === 2 ? 'Shift Supervisor or Chief Officer' : 'Chief Officer'; }
+
+// Who may undo a record.
+function tbCheckVoid({ row, t, s, lvl, own, me }) {
+  if (row.kind === 'ack') return own ? null : 'Only the member can undo their own initials.';
+  if (row.kind === 'advance') return (row.by_person === me.person_id || (!own && lvl >= 2)) ? null : 'Only the person who asked, a Shift Supervisor or a Chief Officer can undo this.';
+  // A member may undo their own self-reported practice and their own response-log rows, until the task is signed.
+  if (own && row.by_person === me.person_id && (row.kind === 'practice' || row.kind === 'logrow')) return (t && s.signed(t.id)) ? 'This task is signed off. Ask an evaluator.' : null;
+  if (own) return 'You cannot undo evaluations in your own task book.';
+  if (!t) return lvl >= 2 ? null : 'Only a Shift Supervisor or a Chief Officer can undo this.';
+  const signed = s.signed(t.id);
+  if (row.kind === 'signoff') {
+    if (lvl < tbReqLevel(t)) return 'Only a ' + tbNeedText(tbReqLevel(t)) + ' can undo this sign-off.';
+    return null;
+  }
+  if (signed && row.kind !== 'comment') return 'This task is signed off. Undo the sign-off first.';
+  if (row.kind === 'check') return lvl >= tbItemLevel(t) ? null : 'Only a ' + tbNeedText(tbItemLevel(t)) + ' can undo this check-off.';
+  if (row.kind === 'advclear') return lvl >= 2 ? null : 'Only a Shift Supervisor or a Chief Officer can undo this.';
+  return (row.by_person === me.person_id || lvl >= 2) ? null : 'Only the person who wrote this record, a Shift Supervisor or a Chief Officer can undo it.';
+}
+// =================== END TASK BOOK MODULE ===================
+
 async function route(request, env, url) {
   const db = env.DB; await ensureSchema(db);
   const path = url.pathname.replace(/\/+$/, '');
@@ -216,19 +920,31 @@ async function route(request, env, url) {
 
   if (path === '/api/core/v1/version' && m === 'GET') return json(request, 200, { version: VERSION });
 
+  // The wall TV and other screens: no sign-in, and no personal data at all.
+  if (path.startsWith('/api/drills/v1/tv/') && m === 'GET') return drillsTv(request, db, path);
+  if (path === '/api/taskbook/v1/tv/crew-progress' && m === 'GET') return taskbookTv(request, db);
+
   const isAdminRoute = /^\/api\/core\/v1\/(people|signins|export)/.test(path) && !(path === '/api/core/v1/people' && m === 'GET');
-  const tok = await verifyToken(request, env, isAdminRoute ? { maxAuthAgeDays: 30 } : {});
+  // A shared station computer may only: say who is signed in, and take attendance.
+  const sharedOk = (path === '/api/core/v1/me' && m === 'GET') || (path === '/api/drills/v1/roll' && m === 'GET') || (path === '/api/drills/v1/attendance' && m === 'POST') || (path === '/api/drills/v1/sessions' && m === 'GET');
+  const tok = await verifyToken(request, env, isAdminRoute ? { maxAuthAgeDays: 30 } : { allowShared: sharedOk });
   const me = await whoIs(db, env, tok);
   if (!me) return say(request, 403, 'An officer must approve you before you can use the app.', { pending: true, name: tok.name, email: tok.email });
   if (me.status === 'archived') return say(request, 403, 'Your account is closed. Speak to the Training Officer.', { pending: true, name: tok.name, email: tok.email });
   const actor = { person_id: me.person_id, oid: tok.oid };
-  const isAdmin = !!me.admin, isOfficer = isAdmin || !!me.training_officer || me.level === 'chief';
+  // On a shared computer the PIN alone was enough, so nobody has administrator or officer powers there.
+  const isAdmin = !tok.shared && !!me.admin, isOfficer = !tok.shared && (isAdmin || !!me.training_officer || me.level === 'chief');
+  const R = roles(me, tok.shared);
 
   // Who am I, and what may I do?
   if (path === '/api/core/v1/me' && m === 'GET') {
     const waiting = isAdmin ? (await db.prepare('SELECT COUNT(*) AS n FROM signins WHERE dismissed_at IS NULL AND oid NOT IN (SELECT oid FROM people WHERE oid IS NOT NULL)').first()).n : 0;
-    return json(request, 200, { version: VERSION, me: publicPerson(me, true), can: { admin: isAdmin, officer: isOfficer }, waiting });
+    const notices = R.drillsAll ? (await drillsState(db, env)).notices.filter(n => !n.done).length : 0;
+    return json(request, 200, { version: VERSION, me: publicPerson(me, true), shared: !!tok.shared, can: { admin: isAdmin, officer: isOfficer, takeAttendance: R.takeAttendance, excuse: R.excuse, drillsAll: R.drillsAll, drillsShift: R.drillsShift, editSchedule: R.editSchedule, taskbookLevel: tbMyLevel(me, tok.shared), taskbookManage: tbCanManage(me, tok.shared), taskbookAll: tbCanSeeAll(me, tok.shared) }, waiting, drillNotices: notices });
   }
+
+  if (path.startsWith('/api/drills/v1/')) return drillsRoute(request, env, db, path, m, me, actor, R, tok);
+  if (path.startsWith('/api/taskbook/v1/')) return taskbookRoute(request, env, db, path, m, me, actor, tok);
 
   // The people list: officers see everyone; nobody else sees this list.
   if (path === '/api/core/v1/people' && m === 'GET') {
@@ -316,7 +1032,8 @@ async function route(request, env, url) {
   }
 
   // Export: a CSV of each table, so the district's records are never trapped.
-  if ((mm = path.match(/^\/api\/core\/v1\/export\/(people|mentors|audit_log)$/)) && m === 'GET') {
+  if ((mm = path.match(/^\/api\/core\/v1\/export\/(people|mentors|audit_log|drills_session|drills_attendance|drills_affiliation_action|taskbook_assignment|taskbook_entry)$/)) && m === 'GET') {
+    await ensureDrills(db); await ensureTaskbook(db);
     const r = await db.prepare('SELECT * FROM ' + mm[1] + ' ORDER BY rowid').all();
     const rows = r.results || [];
     const cols = rows.length ? Object.keys(rows[0]) : [];

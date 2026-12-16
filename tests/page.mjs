@@ -18,13 +18,18 @@ const env = { DB: makeD1(), ADMIN_OIDS: 'oid-admin', ID: { fetch: async () => ne
 const b64u = b => Buffer.from(b).toString('base64url');
 async function token(who) { const now = Math.floor(Date.now() / 1000); const d = b64u(JSON.stringify({ alg: 'ES256', kid: 'k1' })) + '.' + b64u(JSON.stringify(Object.assign({ iss: 'ncems-id', aud: 'fd13', iat: now, exp: now + 3600, auth_time: now }, who)));
   return d + '.' + b64u(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, kp.privateKey, new TextEncoder().encode(d))); }
-const PEOPLE = { admin: { sub: 'oid-admin', name: 'Alex Admin', email: 'a.admin@example.org' }, vol: { sub: 'oid-vol', name: 'Val Volunteer', email: 'v.vol@example.org' }, new: { sub: 'oid-new', name: 'Nico New', email: 'n.new@example.org' } };
+const REAL_NOW = Date.now; const FIXED = new Date('2027-03-31T19:00:00-07:00').getTime(); Date.now = () => FIXED;
+const PEOPLE = { admin: { sub: 'oid-admin', name: 'Alex Admin', email: 'a.admin@example.org' }, vol: { sub: 'oid-vol', name: 'Val Volunteer', email: 'v.vol@example.org' }, new: { sub: 'oid-new', name: 'Nico New', email: 'n.new@example.org' },
+  to: { sub: 'oid-to', name: 'Tara Training', email: 't@example.org' }, sup: { sub: 'oid-sup', name: 'Sid Super', email: 's@example.org' }, bea: { sub: 'oid-bea', name: 'Bea Basic', email: 'bea@example.org' },
+  bo: { sub: 'oid-bo', name: 'Bo Duke', email: 'bo@example.org' }, mo: { sub: 'oid-mo', name: 'Morgan Champ', email: 'mo@example.org' }, wy: { sub: 'oid-wy', name: 'Wyatt And', email: 'wy@example.org' }, di: { sub: 'oid-di', name: 'Dillon Danger', email: 'di@example.org' },
+  sharedBea: { sub: 'oid-bea', name: 'Bea Basic', email: 'bea@example.org', shared: true } };
 const FAKE_SIGNIN = who => `window.NCEMSSignIn={_c:null,_live:false,_w:[],init(o){this._c=o;setTimeout(async()=>{const r=await o.onSignedIn({token:'__TOKEN__'});if(r&&r.pending){const d=document.createElement('div');d.id='pending';d.textContent=r.title+': '+r.text;document.body.append(d);return;}this._live=true;this._w.forEach(f=>f('__TOKEN__'));this._w=[];},0)},
   getToken(){return this._live?Promise.resolve('__TOKEN__'):new Promise(r=>this._w.push(r))},setTheme(){},lock(){this._c.onLocked()},signOut(){this._c.onSignedOut('signout')},changePin(){return Promise.resolve(false)},session(){return null}};`;
 const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', png: 'image/png', woff2: 'font/woff2' };
 
 const b = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
 let pass = 0, fail = 0; const errors = [];
+async function wcall(method, pth, whoKey, body) { const r = await worker.fetch(new Request('https://fd13-api.d-langdon.workers.dev' + pth, { method, headers: Object.assign({ Origin: 'https://crew.clarkfire13.org', Authorization: 'Bearer ' + await token(PEOPLE[whoKey]) }, body ? { 'Content-Type': 'application/json' } : {}), body: body ? JSON.stringify(body) : undefined }), env); return { s: r.status, j: await r.json().catch(() => null) }; }
 async function open(whoKey, hash, width = 1440, height = 900, dark = false) {
   const p = await b.newPage(); await p.setViewport({ width, height, deviceScaleFactor: 1 });
   await p.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: dark ? 'dark' : 'light' }]);
@@ -50,6 +55,19 @@ async function open(whoKey, hash, width = 1440, height = 900, dark = false) {
   await p.goto('https://crew.clarkfire13.org/' + (hash || ''), { waitUntil: 'networkidle0' });
   await new Promise(r => setTimeout(r, 400));
   return p;
+}
+
+// ---- the drill tracker: made-up people and Chief Andrus's made-up example attendance (Jan to Mar 2027) ----
+const PID = {};
+async function seedDrills() {
+  await wcall('GET', '/api/core/v1/me', 'admin');
+  const add = async (k, f) => { const r = await wcall('POST', '/api/core/v1/people', 'admin', Object.assign({ display_name: PEOPLE[k].name, email: PEOPLE[k].email }, f)); PID[k] = r.j.person.person_id; await wcall('GET', '/api/core/v1/me', k); };
+  await add('to', { training_officer: true, member_type: 'career' }); await add('sup', { level: 'super', shift: 'X', member_type: 'career' }); await add('bea', { level: 'basic', shift: 'Y', member_type: 'volunteer' });
+  await add('bo', { member_type: 'volunteer', shift: 'X' }); await add('mo', { member_type: 'volunteer', shift: 'X' }); await add('wy', { member_type: 'volunteer', shift: 'Y' }); await add('di', { member_type: 'probationary', shift: 'X' });
+  const ex = JSON.parse(readFileSync(ROOT + '/tests/fixtures/example-attendance.json')); const map = { 'Bo Duke': 'bo', 'Morgan Champ': 'mo', 'Wyatt And': 'wy', 'Dillon Danger': 'di' };
+  for (const r of ex.records) { if (r.date === '2027-03-31') continue; const res = await wcall('POST', '/api/drills/v1/attendance', 'to', { session_id: 'drill-' + r.date, person_id: PID[map[r.personDisplayName]], status: r.status, excuse_reason: r.status === 'absent_excused' ? 'Arranged ahead' : undefined }); if (res.s !== 200) throw new Error(JSON.stringify(res.j)); }
+  for (const [k, st] of [['bo', 'absent_unexcused'], ['mo', 'absent_unexcused']]) await wcall('POST', '/api/drills/v1/attendance', 'to', { session_id: 'drill-2027-03-31', person_id: PID[k], status: st });
+  await wcall('POST', '/api/drills/v1/sessions/drill-2027-04-07/update', 'to', { topic: 'Ladder raises' });
 }
 async function test(name, fn) { try { await fn(); pass++; console.log('PASS  ' + name); } catch (e) { fail++; console.log('FAIL  ' + name + '\n      ' + e.message); } }
 const ok = (v, m) => { if (!v) throw new Error(m || 'not true'); };
@@ -93,6 +111,108 @@ await test('The phone layout at 360 and 393 pixels has no sideways scroll', asyn
 await test('The dark theme draws without errors', async () => {
   const p = await open('admin', '#/settings', 1440, 900, true); ok(await p.evaluate(() => document.documentElement.classList.contains('fd13-dark')), 'not dark');
   await p.screenshot({ path: ROOT + '/tests/out/settings-dark.png' }); await p.close();
+});
+
+await seedDrills();
+await test('The Training Officer sees the chart with the two people who need action', async () => {
+  const p = await open('to', '#/drills'); const t = await text(p);
+  ok(t.includes('Affiliation') && t.includes('2 people need you'), t.slice(0, 500));
+  const months = await p.$$eval('.f-mh th[colspan]', a => a.map(x => x.textContent)); ok(months.join(',') === 'Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sep,Oct,Nov,Dec', 'months out of order: ' + months.join(','));
+  const firstDays = await p.$$eval('.f-dh th', a => a.slice(1, 4).map(x => x.textContent)); ok(firstDays.join(',') === '6,13,20', 'first nights: ' + firstDays.join(',')); ok(t.includes('Morgan Champ') && t.includes('Inactive review') && t.includes('Reminder due'), 'standings missing');
+  await p.screenshot({ path: ROOT + '/tests/out/drills-chart-desktop.png' }); await p.close();
+});
+await test('The Training Officer records the reminder for Bo Duke', async () => {
+  const p = await open('to', '#/drills');
+  for (const bt of await p.$$('button')) if ((await bt.evaluate(e => e.textContent)) === 'Record the reminder') { await bt.click(); break; }
+  await new Promise(r => setTimeout(r, 300)); await p.screenshot({ path: ROOT + '/tests/out/drills-reminder-panel.png' });
+  await (await p.$$('.f-pf button'))[0].click(); await new Promise(r => setTimeout(r, 700));
+  ok(env.DB.raw.prepare("SELECT COUNT(*) n FROM drills_affiliation_action WHERE kind='reminder_sent'").get().n === 1, 'not recorded'); await p.close();
+});
+await test('The schedule view lists the topics', async () => {
+  const p = await open('to', '#/drills');
+  for (const bt of await p.$$('.f-sw button')) if ((await bt.evaluate(e => e.textContent)) === 'Schedule') { await bt.click(); break; }
+  await new Promise(r => setTimeout(r, 300)); const t = await text(p); ok(t.includes('Ladder raises'), 'topic missing'); await p.screenshot({ path: ROOT + '/tests/out/drills-schedule.png' }); await p.close();
+});
+await test('A Basic Evaluator takes attendance on drill night with one tap per person', async () => {
+  const p = await open('bea', '#/drills'); const t = await text(p); ok(t.includes('My drills') && t.includes('Take attendance'), t.slice(0, 300));
+  for (const bt of await p.$$('button')) if ((await bt.evaluate(e => e.textContent)) === 'Take attendance') { await bt.click(); break; }
+  await new Promise(r => setTimeout(r, 500));
+  const rows = await p.$$('.f-roll'); ok(rows.length >= 3, 'roll call rows: ' + rows.length);
+  const wyBtn = await p.evaluateHandle(() => [...document.querySelectorAll('.f-row')].find(r => r.textContent.includes('Wyatt And')).querySelector('button[data-v=present]')); await wyBtn.click();
+  await new Promise(r => setTimeout(r, 500)); await p.screenshot({ path: ROOT + '/tests/out/drills-roll-desktop.png' });
+  const row = env.DB.raw.prepare("SELECT status FROM drills_attendance WHERE person_id=? AND session_id='drill-2027-03-31' AND voided_at IS NULL").get(PID.wy); ok(row && row.status === 'present', JSON.stringify(row));
+  ok(!(await text(p)).includes('Excused'), 'basic evaluator offered Excused'); await p.close();
+});
+await test('A volunteer sees only My drills, on a phone', async () => {
+  const p = await open('wy', '#/drills', 393, 852); const t = await text(p); ok(t.includes('My drills') && t.includes('My standing'), t.slice(0, 200)); ok(!t.includes('Morgan'), 'sees another person');
+  await p.screenshot({ path: ROOT + '/tests/out/drills-my-phone.png', fullPage: true }); await p.close();
+});
+await test('A Shift Supervisor sees only shift X', async () => {
+  const p = await open('sup', '#/drills'); const t = await text(p); ok(t.includes('Bo Duke') && !t.includes('Wyatt And'), 'wrong scope'); ok(!t.includes('Affiliation'), 'sees affiliation'); await p.close();
+});
+await test('A shared computer shows only the roll call, and Done locks it', async () => {
+  const p = await open('sharedBea', ''); const t = await text(p); ok(t.includes('Take attendance') && t.includes('shared computer'), t.slice(0, 300));
+  ok(!(await p.$('a[href="#/people"]')) || (await p.$eval('#f-rail', e => e.hidden)), 'navigation shown');
+  await p.screenshot({ path: ROOT + '/tests/out/drills-shared.png' });
+  for (const bt of await p.$$('button')) if ((await bt.evaluate(e => e.textContent)) === 'Done') { await bt.click(); break; }
+  await new Promise(r => setTimeout(r, 200)); ok(!(await p.evaluate(() => document.getElementById('f-main').innerText)).includes('Bo'), 'names stay after Done'); await p.close();
+});
+await test('The chart on a phone scrolls inside the card, not the page', async () => {
+  for (const w of [360, 393]) { const p = await open('to', '#/drills', w, 800); const sw = await p.evaluate(() => document.documentElement.scrollWidth); ok(sw <= w, w + ' page scrolls to ' + sw);
+    await p.screenshot({ path: ROOT + '/tests/out/drills-chart-phone-' + w + '.png', fullPage: true }); await p.close(); }
+});
+await test('The chart in the dark theme', async () => { const p = await open('to', '#/drills', 1440, 900, true); await p.screenshot({ path: ROOT + '/tests/out/drills-chart-dark.png' }); await p.close(); });
+
+// ---- the task book: Dillon Danger (made-up, probationary) gets a book ----
+let BOOK;
+const clickText = async (p, sel, txt) => { for (const bt of await p.$$(sel)) if ((await bt.evaluate(e => e.textContent.trim())) === txt) { await bt.click(); return true; } return false; };
+const wait = ms => new Promise(r => setTimeout(r, ms));
+await test('Task book: seed a book with some records', async () => {
+  const r = await wcall('POST', '/api/taskbook/v1/books', 'to', { person_id: PID.di, start_date: '2027-02-01', target_date: '2028-01-31', mentor_person_id: PID.sup }); ok(r.s === 200, JSON.stringify(r.j)); BOOK = r.j.book.book_id;
+  const e = (who, body) => wcall('POST', '/api/taskbook/v1/books/' + BOOK + '/entry', who, body);
+  for (let i = 0; i < 4; i++) await e('sup', { kind: 'check', task: 'P1-00', item: i }); ok((await e('sup', { kind: 'signoff', task: 'P1-00' })).s === 200, 'P1-00');
+  for (let i = 0; i < 3; i++) await e('sup', { kind: 'check', task: 'AC-01', item: i }); await e('sup', { kind: 'inst', task: 'AC-01', hours: '10.5', shift: 'X' }); await e('sup', { kind: 'signoff', task: 'AC-01' });
+  await e('sup', { kind: 'check', task: 'AC-05', item: 0 }); await e('sup', { kind: 'check', task: 'AC-05', item: 1 }); await e('di', { kind: 'practice', task: 'AC-05', item: 'i2', hrs: '1.5', note: 'Station drill' });
+  await e('bea', { kind: 'att', task: 'P1-07', result: 'Not yet', hours: '0.5', notes: 'Missed the boots' });
+});
+await test('Task book: the Training Officer sees crew progress', async () => {
+  const p = await open('to', '#/taskbook'); const t = await text(p); ok(t.includes('Crew progress') && t.includes('Dillon Danger') && t.includes('Give a task book'), t.slice(0, 400));
+  await p.screenshot({ path: ROOT + '/tests/out/tb-crew.png' }); await p.close();
+});
+await test('Task book: the book opens, and a task shows its skills and sign-off', async () => {
+  const p = await open('to', '#/taskbook/' + BOOK, 1440, 1600); let t = await text(p); ok(t.includes('Dillon Danger') && t.includes('approved evaluations') && t.includes('Pre-academy orientation'), JSON.stringify(t.slice(0, 600)));
+  await (await p.$('#tb-AC-05')).click(); await wait(400); t = await text(p); ok(t.includes('Skills: practice time and proficiency check-off') && t.includes('Member (self-reported)') && t.includes('Sign-off'), 'open task: ' + t.slice(0, 200));
+  await p.screenshot({ path: ROOT + '/tests/out/tb-book-desktop.png' }); await p.close();
+});
+await test('Task book: a Shift Supervisor marks a skill proficient through the panel', async () => {
+  const p = await open('sup', '#/taskbook/' + BOOK); await (await p.$('#tb-AC-05')).click(); await wait(400);
+  ok(await clickText(p, '.tb-sk button', 'Proficient'), 'no Proficient button'); await wait(300); await p.screenshot({ path: ROOT + '/tests/out/tb-check-panel.png' });
+  await (await p.$$('.f-pf button'))[0].click(); await wait(700);
+  ok(env.DB.raw.prepare("SELECT COUNT(*) n FROM taskbook_entry WHERE task_id='AC-05' AND kind='check' AND voided_at IS NULL").get().n === 3, 'not checked'); await p.close();
+});
+await test('Task book: a Basic Evaluator signs a station task from the full book, and sees no academy sign-off', async () => {
+  const p = await open('bea', '#/taskbook/' + BOOK, 1440, 1200); await clickText(p, '.f-sw button', 'Full book'); await wait(400);
+  ok(await clickText(p, '.tb-q', 'Pass, initial & date'), 'no quick sign'); await wait(300); await (await p.$$('.f-pf button'))[0].click(); await wait(700);
+  ok(env.DB.raw.prepare("SELECT COUNT(*) n FROM taskbook_entry WHERE kind='signoff' AND by_name='Bea Basic' AND voided_at IS NULL").get().n === 1, 'not signed');
+  await (await p.$('#tb-AC-05')).click(); await wait(400); ok(!(await clickText(p, '.tb-sign button', 'Sign off')), 'basic offered an academy sign-off'); await p.close();
+});
+await test('Task book: the member sees only their own book on a phone, initials sign-offs, and has no sign-off button', async () => {
+  const p = await open('di', '#/taskbook', 393, 852); let t = await text(p); ok(t.includes('My task book') && t.includes('wait for your initials'), t.slice(0, 300));
+  await p.screenshot({ path: ROOT + '/tests/out/tb-mine-phone.png', fullPage: true });
+  await clickText(p, 'button', 'Initial them'); await wait(1500);
+  ok(env.DB.raw.prepare("SELECT COUNT(*) n FROM taskbook_entry WHERE kind='ack' AND voided_at IS NULL").get().n >= 2, 'not initialed');
+  await (await p.$('#tb-AC-05')).click(); await wait(400); t = await text(p); ok(!/Proficient\b(?! —)|Check off/.test(t.replace('proficiency check-off', '')) , 'member sees evaluator buttons');
+  const sw = await p.evaluate(() => document.documentElement.scrollWidth); ok(sw <= 393, 'phone scrolls to ' + sw); await p.close();
+});
+await test('Task book: a volunteer with no book sees no other book', async () => {
+  const p = await open('wy', '#/taskbook'); let t = await text(p); ok(t.includes('You have no task book') && !t.includes('Dillon'), t.slice(0, 300)); await p.close();
+  const q = await open('wy', '#/taskbook/' + BOOK); t = await text(q); ok(!t.includes('Dillon') && !t.includes('approved evaluations'), 'other book shown'); await q.close();
+});
+await test('Task book: the book on a 360 phone and in the dark theme', async () => {
+  const p = await open('to', '#/taskbook/' + BOOK, 360, 800); await (await p.$('#tb-AC-05')).click(); await wait(400);
+  const sw = await p.evaluate(() => document.documentElement.scrollWidth); ok(sw <= 360, 'scrolls to ' + sw); await p.screenshot({ path: ROOT + '/tests/out/tb-book-phone-360.png', fullPage: true }); await p.close();
+  const d = await open('to', '#/taskbook/' + BOOK, 1440, 900, true); await d.screenshot({ path: ROOT + '/tests/out/tb-book-dark.png' });
+  await d.evaluate(() => NCEMSSignIn.lock()); await wait(200); ok(!(await d.evaluate(() => document.body.innerText)).includes('Dillon'), 'name stays after lock'); await d.close();
 });
 await test('The page has no script errors', async () => { ok(!errors.length, errors.join('\n')); });
 await b.close();

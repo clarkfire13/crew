@@ -81,7 +81,84 @@ button.f-row:hover{background:var(--ground)}
 .f-notice{background:var(--amber-bg);border:1px solid var(--amber-fill);border-radius:12px;padding:12px 16px;margin-bottom:16px;display:flex;align-items:center;gap:12px}
 .f-foot{color:var(--muted);font-size:13px;text-align:center;margin-top:28px;font-family:var(--mono)}
 .f-list li{margin:4px 0}
+.f-two{display:grid;grid-template-columns:1fr 1fr;gap:16px}.f-two .f-card{margin-bottom:16px}
+.f-big{padding:4px 20px 20px}.f-fig{font:700 44px/1.05 var(--head)}.f-mono{font:500 15px var(--mono);color:var(--muted)}
+.f-q{width:22px;height:22px;border-radius:4px;display:inline-grid;place-items:center;font:700 12px var(--body);font-style:normal;color:#fff;vertical-align:middle;flex:none}
+.f-q-p{background:var(--green)}.f-q-u{background:var(--red)}.f-q-e{background:var(--grey);box-shadow:inset 0 0 0 2px var(--green);color:var(--green)}.f-q-n{background:var(--grey)}
+.f-st{font-size:14px;font-weight:600}.f-pct{font:500 14px var(--mono);color:var(--muted);margin-left:8px}
+.f-gw{overflow-x:auto;position:relative}.f-grid{border-collapse:separate;border-spacing:0}
+.f-grid th,.f-grid td{padding:0}.f-grid .f-nm{position:sticky;left:0;z-index:2;background:var(--surface);min-width:190px;max-width:190px;text-align:left;padding:0 12px 0 20px;font-weight:500;font-size:15px;height:42px;border-top:1px solid var(--border);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.f-mh th{font:600 13px var(--body);color:var(--muted);text-align:left;padding:8px 0 2px 4px}.f-mh .f-nm,.f-dh .f-nm{border-top:0;height:auto}
+.f-dh th{font:500 12px var(--mono);color:var(--muted);text-align:center;min-width:30px;width:30px;padding-bottom:6px}.f-dh .f-nm{font:600 13px var(--body)}
+.f-dh th.f-today{color:var(--ink);box-shadow:inset 0 -2px 0 var(--amber-fill)}
+.f-o{background:#e3edf8}html.fd13-dark .f-o{background:#16263a}.f-dh th.f-o{color:#1d4e89}html.fd13-dark .f-dh th.f-o{color:#9cc3ef}
+.f-c{text-align:center;border-top:1px solid var(--border);min-width:30px}.f-x .f-q{opacity:.35}
+.f-cb{border:0;background:none;padding:0;width:28px;height:28px;display:inline-grid;place-items:center;border-radius:6px}.f-cb:hover{background:var(--raised)}
+.f-grid .f-std{position:sticky;right:0;z-index:2;background:var(--surface);min-width:210px;padding:0 20px 0 16px;border-top:1px solid var(--border);text-align:left;box-shadow:-12px 0 12px -12px rgba(0,0,0,.14);white-space:nowrap}
+.f-nmt{display:block;overflow:hidden;text-overflow:ellipsis}.f-nms{display:none}.f-mh .f-std,.f-dh .f-std{border-top:0;font:600 13px var(--body)}
+.f-lg{display:flex;gap:22px;flex-wrap:wrap;color:var(--muted);font-size:14px;padding:12px 20px 16px;align-items:center}.f-lg .f-q{margin-right:6px}
+.f-ob{display:inline-block;width:22px;height:22px;border-radius:4px;background:#e3edf8;margin-right:6px;vertical-align:middle}html.fd13-dark .f-ob{background:#16263a}
+.f-mo{font-weight:600;font-size:15px;color:var(--muted);padding:14px 20px 6px}
+.f-chip{font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px;background:#e3edf8;color:#1d4e89}html.fd13-dark .f-chip{background:#16263a;color:#9cc3ef}
+.f-roll button{min-width:96px;min-height:36px}.f-roll button[aria-pressed=true]{background:var(--ink);color:var(--surface);box-shadow:none}
+.f-err-soft{color:var(--red)}
+.tb-bar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--grey);gap:2px}
+.tb-bar>span{display:block;height:100%;background:var(--grey);position:relative}.tb-bar>span>i{position:absolute;left:0;top:0;bottom:0;background:var(--green)}
+.tb-mini{height:8px;border-radius:4px}
+.tb-big{display:grid;grid-template-columns:auto 1fr;gap:28px;align-items:center;padding:18px 20px 6px}
+.tb-pct{font:700 72px/0.9 var(--head)}.tb-pct small{display:block;font:500 15px/1.4 var(--body);color:var(--muted);margin-top:8px}
+.tb-pl{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-top:8px;gap:8px}
+.tb-strip{display:grid;grid-template-columns:repeat(5,auto);gap:18px 26px;padding:14px 20px 18px;justify-content:start}
+.tb-sp h3{font:600 14px var(--body);margin:0 0 6px;display:flex;gap:8px;align-items:baseline}.tb-sp h3 span{font-weight:500;color:var(--muted);font-size:13px}
+.tb-cells{display:flex;flex-wrap:wrap;gap:3px;max-width:430px}.tb-cells i{width:14px;height:14px;border-radius:3px;background:var(--grey)}
+.tb-cells i.d{background:var(--green)}.tb-cells i.p{background:var(--amber-fill)}.tb-cells i.r{background:var(--red)}.tb-cells i.l{opacity:.4}
+.tb-sm{font:13px var(--mono);color:var(--muted);margin-top:6px}
+.tb-hrs{display:flex;border-top:1px solid var(--border)}.tb-hrs div{flex:1;padding:12px 20px;border-right:1px solid var(--border)}.tb-hrs div:last-child{border-right:0}
+.tb-hrs b{display:block;font:500 20px var(--mono)}.tb-hrs span{font-size:13px;color:var(--muted)}
+.tb-meta{display:flex;flex-wrap:wrap;gap:6px 22px;color:var(--muted);font-size:15px;margin:4px 0 18px}.tb-meta b{color:var(--ink);font-weight:500}
+.tb-m{font-family:var(--mono);font-size:.93em}
+.tb-act{display:flex;gap:10px;flex-wrap:wrap}
+.tb-tabs{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:8px 0 14px}
+.tb-grp{font:700 20px/1.1 var(--head);padding:16px 20px 6px;color:var(--brand)}html.fd13-dark .tb-grp{color:#e86a6d}
+.tb-row{display:grid;grid-template-columns:44px 64px 1fr auto;gap:14px;align-items:center;padding:10px 20px;border:0;border-top:1px solid var(--border);background:none;width:100%;text-align:left}
+button.tb-row:hover{background:var(--ground)}.tb-row:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+.tb-rw{display:flex;align-items:center;border-top:1px solid var(--border)}.tb-rw .tb-row{border-top:0;flex:1}.tb-rw .tb-q{margin-right:20px}
+.tb-box{width:40px;height:40px;border-radius:6px;background:var(--grey);display:grid;place-items:center;font:600 14px var(--body);color:#fff;flex:none}
+.tb-box.s{width:28px;height:28px;font-size:11px;border-radius:5px}
+.tb-box.d{background:var(--green)}.tb-box.p{background:var(--amber-fill);color:#3d2a00}.tb-box.r{background:var(--red)}.tb-box.l{opacity:.45}
+.tb-id{font:500 14px var(--mono);color:var(--muted)}.tb-ti{font-weight:500}.tb-mt{font-size:14px;color:var(--muted)}
+.tb-pill{font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px;white-space:nowrap}
+.tb-pill.d{background:var(--green-bg);color:var(--green)}.tb-pill.p{background:var(--amber-bg);color:var(--amber)}.tb-pill.r{background:var(--red-bg);color:var(--red)}.tb-pill.n,.tb-pill.l{background:var(--grey);color:var(--muted)}
+.tb-open{background:var(--ground);padding:6px 20px 20px 98px;border-top:1px solid var(--border)}.tb-open>p{margin:10px 0;max-width:760px;font-size:15px}
+.tb-note{color:var(--muted);font-size:14px}
+.tb-sk{display:grid;grid-template-columns:30px 1fr auto;gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--border)}
+.tb-ia{display:flex;gap:10px;align-items:center;justify-content:flex-end;flex-wrap:wrap}.tb-ia .h{font:14px var(--mono);color:var(--muted);white-space:nowrap}
+.tb-pl2{padding:0 0 8px 42px;font-size:14px;color:var(--muted)}
+.tb-lg{font-size:14px;padding:6px 0;border-top:1px solid var(--border)}
+.tb-blk{font:700 18px var(--head);margin:18px 0 6px}
+.tb-fv{display:flex;gap:12px;padding:6px 0;font-size:15px}.tb-fv span{color:var(--muted);min-width:220px}
+.tb-fe{display:flex;gap:10px;align-items:flex-end}.tb-fe .f-field{flex:1;margin-bottom:8px}.tb-fe .f-btn{margin-bottom:8px}
+.f-field textarea{width:100%;border:1px solid var(--border);border-radius:8px;padding:10px 12px;font:inherit;background:var(--surface);color:var(--ink);resize:vertical}
+.tb-tw{overflow-x:auto}.tb-tbl{border-collapse:collapse;width:100%;font-size:14px;background:var(--surface)}.tb-tbl th,.tb-tbl td{border:1px solid var(--border);padding:6px 8px;text-align:left}.tb-tbl th{font-weight:600}
+.tb-sign{display:flex;gap:14px;align-items:center;flex-wrap:wrap;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:12px 14px;margin-top:16px}
+.tb-adv{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 20px;border-top:1px solid var(--border)}
+.tb-adv.bad{background:var(--red-bg)}.tb-adv.bad .f-n{color:var(--red)}.tb-adv.good{background:var(--green-bg)}
+.tb-jump{display:flex;flex-wrap:wrap;gap:2px 4px}.tb-jump .f-btn{height:28px;padding:0 6px;font-family:var(--mono);color:var(--red)}
+.tb-cr{display:grid;grid-template-columns:minmax(180px,1.3fr) 2.2fr 90px 170px;gap:18px;align-items:center;width:100%}
+.tb-cr .n{font-weight:500}.tb-cr .g{color:var(--muted);font-size:14px}.tb-cr .pc{font:700 30px var(--head)}
+.tb-flag{font-size:13px;font-weight:600}
 @media (max-width:759px){
+  .tb-big{grid-template-columns:1fr;gap:12px}.tb-pct{font-size:60px}.tb-pl{display:none}
+  .tb-strip{grid-template-columns:1fr;gap:12px}.tb-sm br{display:none}.tb-sm{font-size:12px}
+  .tb-hrs{flex-wrap:wrap}.tb-hrs div{flex:1 1 45%;border-right:0;border-bottom:1px solid var(--border)}
+  .tb-tabs .f-sw{overflow-x:auto;max-width:100%}.tb-tabs .f-sw button{white-space:nowrap;padding:7px 12px}.tb-tabs .f-sp{display:none}
+  .tb-row{grid-template-columns:40px 1fr;gap:4px 12px;padding:12px 16px}.tb-row .tb-id,.tb-row .tb-x{grid-column:2}.tb-row .tb-pill{grid-column:2;justify-self:start}.tb-row .tb-box{grid-row:span 3}
+  .tb-rw{flex-wrap:wrap}.tb-rw .tb-q{margin:0 16px 12px 68px}
+  .tb-open{padding:6px 16px 18px}.tb-sk{grid-template-columns:30px 1fr}.tb-ia{grid-column:2;justify-content:flex-start}.tb-fv{flex-direction:column;gap:0}.tb-fe{flex-direction:column;align-items:stretch}
+  .tb-adv{flex-direction:column;align-items:flex-start;padding:12px 16px}
+  .tb-cr{grid-template-columns:1fr auto}.tb-cr .bar{grid-column:1/-1;order:3}.tb-cr .hide{display:none}
+
+  .f-two{grid-template-columns:1fr;gap:0}.f-grid .f-nm{min-width:130px;max-width:130px;padding-left:14px}.f-grid .f-std{display:none}.f-grid .f-nm{min-width:128px;max-width:128px;height:52px;line-height:1.25}.f-nms{display:block;font-size:12px;font-weight:600}.f-roll{width:100%}.f-roll button{flex:1;min-width:0}
   .f-rail{display:none}.f-main{padding:16px 16px calc(96px + env(safe-area-inset-bottom))}h1.f-h1{font-size:34px}
   .f-bar{display:flex;position:fixed;left:0;right:0;bottom:0;height:calc(72px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:var(--surface);border-top:1px solid var(--border);z-index:30}
   .f-bar .f-ri{flex:1;width:auto;font-size:13px;border-radius:0;padding:10px 2px}.f-bar .f-ri[aria-current=page]{background:none;color:var(--ink)}.f-bar .f-ct{right:calc(50% - 24px)}
@@ -105,7 +182,7 @@ button.f-row:hover{background:var(--ground)}
 'use strict';
 // Fire District 13 Crew — the page. Every permission is checked by the Worker (fd13-api). This page only hides buttons.
 // Rules: CLAUDE.md. Words: WORDS.md. Nothing about a person is kept on the device: records live in memory only.
-const VERSION = '0.2.1';
+const VERSION = '0.4.0';
 const API = 'https://fd13-api.d-langdon.workers.dev';
 const CLIENT_ID = '3651d91e-ea1b-4f3e-9c26-21b822d27ddf';
 
@@ -179,12 +256,12 @@ let S = null;   // { me, can, waiting, people, signins }
 function clearAll() {
   S = null; closePanel();
   $('f-main').textContent = ''; $('f-rail').textContent = ''; $('f-bar').textContent = '';
-  $('f-app').hidden = true; $('f-bar').hidden = true;
+  $('f-app').hidden = true; $('f-bar').hidden = true; $('f-rail').hidden = false; chart = null; tbList = null; tbBook = null; tbOpen = null;
 }
 
 // ---------------------------------------------------------------- the frame
 const SECTIONS = [
-  { key: 'drills', label: 'Drills', icon: 'drills' },
+  { key: 'drills', label: 'Drills', icon: 'drills', count: () => S.drillNotices || 0 },
   { key: 'taskbook', label: 'Task book', icon: 'taskbook' },
   { key: 'people', label: 'People', icon: 'people', show: () => S.can.officer, count: () => S.can.admin ? S.waiting : 0 }
 ];
@@ -220,14 +297,623 @@ function foot(m) { m.append(h('div', { class: 'f-foot', text: 'Fire District 13 
 function render() {
   if (!S) return;
   closePanel();
+  if (S.shared) { $('f-app').hidden = false; $('f-rail').hidden = true; return renderRoll(null, true); }
   drawFrame();
   const k = current();
   if (k === 'people' && S.can.officer) return renderPeople();
   if (k === 'settings') return renderSettings();
-  if (k === 'taskbook') { const m = page('Task book', 'The probationary task book comes in a later version.'); foot(m); return; }
-  const m = page('Drill attendance', 'The drill tracker comes in the next version.'); foot(m);
+  if (k === 'taskbook') return renderTaskbook();
+  renderDrills();
 }
 window.addEventListener('hashchange', render);
+
+// ---------------------------------------------------------------- Drills (Chief Andrus's drill tracker)
+const STAND = { active: ['Active', 'var(--green)'], one_miss: ['1 miss', 'var(--amber)'], reminder_due: ['Reminder due', 'var(--amber)'], inactive_review: ['Inactive review', 'var(--red)'] };
+const CELL = { present: ['f-q-p', '✓', 'Attended'], absent_unexcused: ['f-q-u', '✗', 'Unexcused absence'], absent_excused: ['f-q-e', 'E', 'Excused absence'] };
+const md = d => new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+const longDay = d => new Date(d + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long' });
+const hhmm = iso => String(iso).slice(11, 16);
+let drillView = 'chart';
+function q(status, label) { const c = CELL[status]; return h('i', { class: 'f-q ' + (c ? c[0] : 'f-q-n'), 'aria-label': label || (c ? c[2] : 'Not yet held'), title: label || (c ? c[2] : 'Not yet held'), text: c ? c[1] : '' }); }
+function standingText(st) { const s = STAND[st.status] || STAND.active; return h('span', { class: 'f-st', style: 'color:' + s[1], text: s[0] }); }
+
+async function renderDrills() {
+  if (S.shared) return renderRoll(null, true);
+  const c = S.can;
+  if (c.drillsAll || c.drillsShift) return renderChart();
+  return renderMyDrills();
+}
+
+async function renderMyDrills() {
+  page('My drills', 'Loading…');
+  const r = await api('GET', '/api/drills/v1/me'); if (current() !== 'drills') return;
+  if (r.s !== 200) { page('My drills', r.j.error || 'The app did not get your record. Try again.'); return; }
+  const d = r.j, m = page('My drills', '2027 · Wednesdays, 18:30 to 21:00 · ' + d.settings.location,
+    S.can.takeAttendance && d.next && d.next.date === d.today ? h('button', { class: 'f-btn f-pri', type: 'button', text: 'Take attendance', onclick: () => renderRoll(d.next.id) }) : null);
+  if (!d.on_roster) m.append(h('div', { class: 'f-notice' }, h('span', { class: 'f-t', text: 'You are not on the drill roster. The drill roster lists volunteers and probationary members.' })));
+  const st = d.standing, sv = STAND[st.status] || STAND.active;
+  const grid = h('div', { class: 'f-two' });
+  grid.append(h('section', { class: 'f-card' }, h('div', { class: 'f-ch' }, h('h2', { text: 'My standing' })),
+    h('div', { class: 'f-big' }, h('div', { class: 'f-fig', style: 'color:' + sv[1], text: sv[0] }),
+      h('div', { class: 'f-g', text: st.streak === 0 ? 'No unexcused absences in a row.' : st.streak + (st.streak === 1 ? ' unexcused absence' : ' unexcused absences in a row') + '. The last was ' + md(st.latest_miss) + '.' }),
+      h('div', { class: 'f-fig', style: 'margin-top:16px', text: st.held ? st.pct + '%' : '—' }),
+      h('div', { class: 'f-g', text: st.held ? 'Present or excused, ' + (st.present + st.excused) + ' of ' + st.held + ' nights' : 'No drill night is recorded yet.' }))));
+  grid.append(h('section', { class: 'f-card' }, h('div', { class: 'f-ch' }, h('h2', { text: d.next && d.next.date === d.today ? 'Tonight' : 'Next drill night' })),
+    d.next ? h('div', { class: 'f-big' }, h('div', { class: 'f-fig', style: 'font-size:30px', text: longDay(d.next.date) }),
+      h('div', { class: 'f-mono', text: hhmm(d.next.starts_at) + '–' + hhmm(d.next.ends_at) + ' · ' + (d.next.location || 'Station 131') + (d.next.type === 'otep' ? ' · OTEP night' : '') }),
+      h('div', { style: 'margin-top:8px', text: d.next.topic ? 'Topic: ' + d.next.topic : 'No topic yet.' })) : h('div', { class: 'f-empty', text: 'No drill night is planned.' })));
+  m.append(grid);
+  const hist = h('section', { class: 'f-card' }, h('div', { class: 'f-ch' }, h('h2', { text: 'My drill nights' })));
+  if (!d.history.length) hist.append(h('div', { class: 'f-empty', text: 'No drill night is recorded for you yet.' }));
+  for (const x of d.history) hist.append(h('div', { class: 'f-row' }, h('div', { class: 'f-mono', style: 'width:96px', text: 'Wed ' + md(x.date) }), q(x.status),
+    h('div', { class: 'f-t', text: CELL[x.status][2] + (x.type === 'otep' ? ' · OTEP' : '') + (x.excuse_reason ? ' · ' + x.excuse_reason : '') })));
+  m.append(hist); foot(m);
+}
+
+let chart = null;
+async function renderChart() {
+  page('Drill attendance', 'Loading…');
+  const r = await api('GET', '/api/drills/v1/chart'); if (current() !== 'drills') return;
+  if (r.s !== 200) { page('Drill attendance', r.j.error || 'The app did not get the chart. Try again.'); return; }
+  chart = r.j; const d = chart, c = S.can;
+  const tonight = d.sessions.find(s => s.date === d.today && s.status !== 'cancelled');
+  const sw = h('div', { class: 'f-sw', role: 'group', 'aria-label': 'View' }, ...[['chart', 'Chart'], ['schedule', 'Schedule']].map(([k, l]) => h('button', { type: 'button', 'aria-pressed': String(drillView === k), onclick: () => { drillView = k; drawChart(); }, text: l })));
+  const takeBtn = c.takeAttendance ? h('button', { class: 'f-btn f-pri', type: 'button', text: 'Take attendance', onclick: () => tonight ? renderRoll(tonight.id) : (c.drillsAll ? pickNight() : toast('Tonight is not a drill night.')) }) : null;
+  const m = $('f-main'); m.textContent = '';
+  m.append(h('div', { class: 'f-top' }, h('h1', { class: 'f-h1', text: 'Drill attendance' }), sw, h('div', { class: 'f-sp' }), takeBtn));
+  m.append(h('p', { class: 'f-sub', text: '2027 · Wednesdays, 18:30 to 21:00 · ' + (d.scope === 'shift' ? 'Volunteers on shift ' + (S.me.shift || '') : 'Volunteer firefighters') + (tonight ? ' · Tonight is a drill night' : '') }));
+  m.append(h('div', { id: 'f-drill-body' })); foot(m); drawChart();
+}
+function drawChart() {
+  const d = chart, c = S.can, body = $('f-drill-body'); if (!body) return; body.textContent = '';
+  document.querySelectorAll('.f-top .f-sw button').forEach(b => b.setAttribute('aria-pressed', String(b.textContent.toLowerCase() === drillView)));
+  if (d.scope === 'all') {
+    const open = d.notices.filter(n => !n.done), closed = d.notices.filter(n => n.done);
+    const card = h('section', { class: 'f-card' + (open.length ? ' f-rev' : '') }, h('div', { class: 'f-ch' }, h('h2', { text: 'Affiliation' }),
+      h('span', { class: 'f-note', text: open.length ? (open.length === 1 ? '1 person needs you' : open.length + ' people need you') : 'Nobody needs a reminder or a review.' })));
+    for (const n of open.concat(closed)) {
+      const st = n.need === 'review' ? STAND.inactive_review : STAND.reminder_due;
+      card.append(h('div', { class: 'f-row f-wrap' }, h('div', { class: 'f-av', style: 'background:' + tint(n.person_id), text: initials(n.display_name) }),
+        h('div', { class: 'f-t' }, h('div', { class: 'f-n' }, n.display_name + ' ', h('span', { class: 'f-st', style: 'color:' + st[1], text: '· ' + st[0] })),
+          h('div', { class: 'f-g', text: n.streak + ' unexcused absences in a row. The last was ' + md(n.latest_miss) + '. ' + (n.done ? (n.done.kind === 'reminder_sent' ? 'Reminder sent ' : 'Review recorded ') + when(n.done.at) + (n.done.by ? ' by ' + n.done.by : '') + '.' : (n.need === 'review' ? 'Refer to the Training Officer for an inactive-status review.' : 'Send an affiliation reminder.')) })),
+        n.done ? null : h('div', { class: 'f-act' }, h('button', { class: 'f-btn f-sec f-sm', type: 'button', text: n.need === 'review' ? 'Record the review' : 'Record the reminder', onclick: () => affPanel(n) }))));
+    }
+    body.append(card);
+  }
+  if (drillView === 'schedule') return drawSchedule(body);
+  const card = h('section', { class: 'f-card' }, h('div', { class: 'f-ch' }, h('h2', { text: 'Volunteers' }), h('span', { class: 'f-note', text: d.people.length + (d.people.length === 1 ? ' volunteer · ' : ' volunteers · ') + d.sessions.filter(s => s.date <= d.today && s.status !== 'cancelled').length + ' nights held' })));
+  if (!d.people.length) { card.append(h('div', { class: 'f-empty', text: 'No volunteer is on the drill roster. On the People page, set a person\'s type to Volunteer or Probationary.' })); body.append(card); return; }
+  const wrap = h('div', { class: 'f-gw' }), tb = h('table', { class: 'f-grid' });
+  const months = new Map(); d.sessions.forEach(s => { const k = s.date.slice(0, 7); if (!months.has(k)) months.set(k, []); months.get(k).push(s); });   // a Map keeps the order (object keys like "10" sort first)
+  const mh = h('tr', { class: 'f-mh' }, h('th', { class: 'f-nm', scope: 'col' }));
+  const dh = h('tr', { class: 'f-dh' }, h('th', { class: 'f-nm', scope: 'col', text: 'Name' }));
+  for (const list of months.values()) {
+    mh.append(h('th', { colspan: list.length, text: new Date(list[0].date + 'T12:00:00').toLocaleDateString('en-US', { month: 'short' }) }));
+    list.forEach(s => dh.append(h('th', { class: (s.type === 'otep' ? 'f-o ' : '') + (s.date === d.today ? 'f-today' : ''), title: (s.type === 'otep' ? 'OTEP night · ' : '') + (s.topic || 'No topic yet') + (s.status === 'cancelled' ? ' · Cancelled' : ''), text: String(+s.date.slice(8)) })));
+  }
+  mh.append(h('th', { class: 'f-std' })); dh.append(h('th', { class: 'f-std', scope: 'col', text: 'Standing' }));
+  const thead = h('thead', {}, mh, dh), tbody = h('tbody');
+  for (const p of d.people) {
+    const tr = h('tr', {}, h('th', { class: 'f-nm', scope: 'row' }, h('span', { class: 'f-nmt', text: p.display_name }), h('span', { class: 'f-nms' }, standingText(p.standing))));
+    for (const s of d.sessions) {
+      const cell = (d.cells[p.person_id] || {})[s.id];
+      const td = h('td', { class: 'f-c' + (s.type === 'otep' ? ' f-o' : '') + (s.status === 'cancelled' ? ' f-x' : '') });
+      const label = p.display_name + ', ' + md(s.date) + ': ' + (cell ? CELL[cell.s][2] + (cell.r ? ' (' + cell.r + ')' : '') : (s.status === 'cancelled' ? 'Cancelled' : s.date > d.today ? 'Not yet held' : 'Not recorded'));
+      const mark = q(cell ? cell.s : null, label);
+      if (c.drillsAll && s.date <= d.today && s.status !== 'cancelled') td.append(h('button', { class: 'f-cb', type: 'button', 'aria-label': label, onclick: () => cellPanel(p, s, cell) }, mark)); else td.append(mark);
+      tr.append(td);
+    }
+    tr.append(h('td', { class: 'f-std' }, standingText(p.standing), h('span', { class: 'f-pct', text: p.standing.held ? p.standing.pct + '%' : '—' })));
+    tbody.append(tr);
+  }
+  tb.append(thead, tbody); wrap.append(tb); card.append(wrap);
+  card.append(h('div', { class: 'f-lg' }, ...[['present', 'Attended'], ['absent_unexcused', 'Unexcused absence'], ['absent_excused', 'Excused (arranged ahead)'], [null, 'Not yet held']].map(([s, l]) => h('span', {}, q(s, l), l)),
+    h('span', {}, h('i', { class: 'f-ob' }), 'OTEP night')));
+  body.append(card);
+  requestAnimationFrame(() => { const t = wrap.querySelector('.f-today') || [...wrap.querySelectorAll('.f-dh th')].filter(x => !x.classList.contains('f-std')).pop(); if (t && wrap.scrollWidth > wrap.clientWidth) wrap.scrollLeft = Math.max(0, t.offsetLeft + t.offsetWidth - wrap.clientWidth + (innerWidth < 760 ? 60 : 260)); });
+}
+function drawSchedule(body) {
+  const d = chart, edit = S.can.editSchedule;
+  const card = h('section', { class: 'f-card' }, h('div', { class: 'f-ch' }, h('h2', { text: 'Schedule' }), h('span', { class: 'f-note', text: d.sessions.length + ' drill nights in 2027' + (edit ? ' · Select a night to set its topic' : '') })));
+  let mon = '';
+  for (const s of d.sessions) {
+    const mn = new Date(s.date + 'T12:00:00').toLocaleDateString('en-US', { month: 'long' });
+    if (mn !== mon) { mon = mn; card.append(h('div', { class: 'f-mo', text: mn })); }
+    const inner = [h('div', { class: 'f-mono', style: 'width:110px', text: 'Wed ' + md(s.date) }),
+      h('div', { class: 'f-t' }, h('div', { class: 'f-n', text: s.status === 'cancelled' ? 'Cancelled' + (s.cancel_reason ? ': ' + s.cancel_reason : '') : (s.topic || 'No topic yet') }), h('div', { class: 'f-g', text: hhmm(s.starts_at) + '–' + hhmm(s.ends_at) + ' · ' + s.credit_hours + ' hr' + (s.date === d.today ? ' · Tonight' : '') })),
+      s.type === 'otep' ? h('span', { class: 'f-chip', text: 'OTEP' }) : null];
+    card.append(edit ? h('button', { class: 'f-row', type: 'button', onclick: () => sessionPanel(s) }, ...inner) : h('div', { class: 'f-row' }, ...inner));
+  }
+  body.append(card);
+}
+function sessionPanel(s) {
+  const topic = h('input', { name: 'topic', value: s.topic || '', maxlength: 120, autocomplete: 'off' }), err = h('div', { class: 'f-err', role: 'alert' });
+  const save = h('button', { class: 'f-btn f-pri', type: 'button', text: 'Save the topic' });
+  save.onclick = async () => { if (busy) return; busy = true; save.disabled = true; save.textContent = 'Saving…';
+    const r = await api('POST', '/api/drills/v1/sessions/' + s.id + '/update', { topic: topic.value }); busy = false; save.disabled = false; save.textContent = 'Save the topic';
+    if (r.s === 200) { closePanel(); toast('Saved.'); renderChart(); } else err.textContent = r.j.error || 'The app did not save this. Try again.'; };
+  const cancelled = s.status === 'cancelled', reason = h('input', { name: 'cancel_reason', maxlength: 200, autocomplete: 'off', placeholder: 'For example: snow' });
+  const cancel = h('button', { class: 'f-btn ' + (cancelled ? 'f-txt' : 'f-del'), type: 'button', text: cancelled ? 'Restore this drill night' : 'Cancel this drill night' });
+  cancel.onclick = async () => { if (busy) return; if (!cancelled && !reason.value.trim()) { err.textContent = 'Enter the reason for the cancellation.'; return; } busy = true;
+    const r = await api('POST', '/api/drills/v1/sessions/' + s.id + '/update', cancelled ? { status: 'scheduled' } : { status: 'cancelled', cancel_reason: reason.value }); busy = false;
+    if (r.s === 200) { closePanel(); toast(cancelled ? 'Restored.' : 'Cancelled. This night does not count in attendance.'); renderChart(); } else err.textContent = r.j.error || 'The app did not save this. Try again.'; };
+  panel('Wednesday ' + md(s.date), hhmm(s.starts_at) + '–' + hhmm(s.ends_at) + ' · ' + s.location + (s.type === 'otep' ? ' · OTEP night' : ''),
+    h('div', {}, field('Topic', topic), cancelled ? null : field('Reason, if you cancel this night', reason), err), [save, h('div', { class: 'f-sp' }), cancel]);
+}
+function cellPanel(p, s, cell) {
+  const err = h('div', { class: 'f-err', role: 'alert' }), reason = h('input', { name: 'excuse_reason', maxlength: 200, autocomplete: 'off', value: cell && cell.r || '' });
+  const why = h('input', { name: 'void_reason', maxlength: 200, autocomplete: 'off', placeholder: 'For example: arrived late' });
+  const set = async status => { if (busy) return; if (status === 'absent_excused' && !reason.value.trim()) { err.textContent = 'Enter the reason for the excused absence.'; return; }
+    if (cell && !why.value.trim()) { err.textContent = 'Enter why you change this record.'; return; } busy = true;
+    const r = await api('POST', '/api/drills/v1/attendance', { session_id: s.id, person_id: p.person_id, status, excuse_reason: reason.value || undefined, void_reason: why.value || undefined }); busy = false;
+    if (r.s === 200) { closePanel(); toast('Saved.'); renderChart(); } else err.textContent = r.j.error || 'The app did not save this. Try again.'; };
+  const btns = [h('button', { class: 'f-btn f-sec', type: 'button', onclick: () => set('present') }, q('present'), 'Attended'), h('button', { class: 'f-btn f-sec', type: 'button', onclick: () => set('absent_unexcused') }, q('absent_unexcused'), 'Unexcused')];
+  if (S.can.excuse) btns.push(h('button', { class: 'f-btn f-sec', type: 'button', onclick: () => set('absent_excused') }, q('absent_excused'), 'Excused'));
+  panel(p.display_name, 'Wednesday ' + md(s.date) + (s.type === 'otep' ? ' · OTEP night' : '') + ' · Now: ' + (cell ? CELL[cell.s][2] : 'Not recorded'),
+    h('div', {}, h('div', { class: 'f-sum' }, h('b', { text: 'Nothing is deleted.' }), h('span', { text: 'A change keeps the old record, with your name and the reason.' })),
+      S.can.excuse ? field('Reason for an excused absence', reason) : null, cell ? field('Why do you change this record?', why) : null, err,
+      cell ? h('button', { class: 'f-btn f-txt', type: 'button', text: 'Clear this record', onclick: () => set(null) }) : null), btns);
+}
+function affPanel(n) {
+  const review = n.need === 'review', err = h('div', { class: 'f-err', role: 'alert' });
+  const method = select('method', 'phone', [['phone', 'Phone'], ['in_person', 'In person'], ['email', 'Email'], ['text', 'Text message']]);
+  const note = h('input', { name: 'note', maxlength: 300, autocomplete: 'off' });
+  const go = async kind => { if (busy) return; busy = true; const r = await api('POST', '/api/drills/v1/affiliation', { person_id: n.person_id, kind, method: method.value, note: note.value || undefined }); busy = false;
+    if (r.s === 200) { closePanel(); toast('Recorded.'); renderChart(); } else err.textContent = r.j.error || 'The app did not save this. Try again.'; };
+  const btns = review ? [h('button', { class: 'f-btn f-pri', type: 'button', text: 'Keep active', onclick: () => go('kept_active') }), h('button', { class: 'f-btn f-sec', type: 'button', text: 'Set inactive', onclick: () => go('set_inactive') })]
+    : [h('button', { class: 'f-btn f-pri', type: 'button', text: 'Record the reminder', onclick: () => go('reminder_sent') })];
+  panel(n.display_name, n.streak + ' unexcused absences in a row · The last was ' + md(n.latest_miss),
+    h('div', {}, h('div', { class: 'f-sum' }, h('b', { text: review ? 'Record the result of the inactive-status review.' : 'Record that you sent the affiliation reminder.' }),
+      h('span', { text: review ? 'The app does not change the person\'s status. Change it on the People page if you set them inactive.' : 'Tell the person that a 3rd missed drill may make them inactive, unless an excused absence is arranged.' })),
+      field('How', method), field('Note (optional)', note), err), btns);
+}
+function pickNight() {
+  const past = chart.sessions.filter(s => s.date <= chart.today && s.status !== 'cancelled').reverse();
+  if (!past.length) { toast('No drill night has happened yet.'); return; }
+  const sel = select('session', past[0].id, past.map(s => [s.id, 'Wednesday ' + md(s.date) + (s.type === 'otep' ? ' (OTEP)' : '')]));
+  panel('Take attendance', 'Tonight is not a drill night. Select an earlier night to correct it.', h('div', {}, field('Drill night', sel)),
+    [h('button', { class: 'f-btn f-pri', type: 'button', text: 'Open the roll call', onclick: () => { closePanel(); renderRoll(sel.value); } })]);
+}
+
+// Roll call: one tap per person. On a shared computer this is the only screen, and "Done" locks it.
+async function renderRoll(sessionId, sharedScreen) {
+  closePanel(); page('Take attendance', 'Loading…');
+  const r = await api('GET', '/api/drills/v1/roll' + (sessionId ? '?session=' + encodeURIComponent(sessionId) : ''));
+  if (r.s !== 200) { const m = page('Take attendance', r.j.error || 'The app did not get the roll call. Try again.'); if (sharedScreen) m.append(doneBtn()); return; }
+  const d = r.j;
+  if (!d.session) { const m = page('Take attendance', 'Tonight is not a drill night.'); if (sharedScreen) m.append(doneBtn()); else foot(m); return; }
+  const s = d.session, m = page('Take attendance', 'Wednesday ' + md(s.date) + ' · ' + hhmm(s.starts_at) + '–' + hhmm(s.ends_at) + (s.type === 'otep' ? ' · OTEP night' : '') + (s.topic ? ' · ' + s.topic : ''),
+    sharedScreen ? doneBtn() : h('button', { class: 'f-btn f-sec', type: 'button', text: 'Back to the chart', onclick: () => render() }));
+  if (sharedScreen) m.append(h('p', { class: 'f-g', style: 'margin:-8px 0 16px', text: 'Signed in as ' + S.me.display_name + ' on a shared computer. Select Done when you finish.' }));
+  const card = h('section', { class: 'f-card' }, h('div', { class: 'f-ch' }, h('h2', { text: 'Volunteers' }), h('span', { class: 'f-note', id: 'f-roll-count' })));
+  const count = () => { const n = d.people.filter(p => p.status).length; $('f-roll-count').textContent = n + ' of ' + d.people.length + ' recorded'; };
+  if (!d.people.length) card.append(h('div', { class: 'f-empty', text: 'No volunteer is on the drill roster.' }));
+  for (const p of d.people) {
+    const row = h('div', { class: 'f-row f-wrap' }), opts = [['present', 'Attended'], ['absent_unexcused', 'Unexcused']].concat(d.canExcuse ? [['absent_excused', 'Excused']] : []);
+    const sw = h('div', { class: 'f-sw f-roll', role: 'group', 'aria-label': p.display_name });
+    const paint = () => sw.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === p.status)));
+    for (const [v, l] of opts) sw.append(h('button', { type: 'button', 'data-v': v, text: l, onclick: async () => {
+      if (row.dataset.busy) return;
+      if (p.status === 'absent_excused' && !d.canExcuse) { toast('Only the Training Officer can change an excused absence.'); return; }
+      const send = async reason => {
+        const before = p.status; p.status = v; paint(); row.dataset.busy = '1'; note.textContent = 'Saving…';
+        const res = await api('POST', '/api/drills/v1/attendance', { session_id: s.id, person_id: p.person_id, status: v, excuse_reason: reason, void_reason: before ? 'Changed at roll call' : undefined });
+        delete row.dataset.busy;
+        if (res.s !== 200) { p.status = before; paint(); note.textContent = res.j.error || 'The app did not save this.'; } else { note.textContent = ''; count(); } };
+      if (v !== 'absent_excused') return send();
+      const why = h('input', { name: 'excuse_reason', maxlength: 200, autocomplete: 'off' }), err = h('div', { class: 'f-err', role: 'alert' });
+      panel('Excuse ' + p.display_name, 'Wednesday ' + md(s.date), h('div', {}, field('Reason for the excused absence', why), err),
+        [h('button', { class: 'f-btn f-pri', type: 'button', text: 'Save', onclick: () => { if (!why.value.trim()) { err.textContent = 'Enter the reason.'; return; } closePanel(); send(why.value); } })]); } }));
+    const note = h('div', { class: 'f-g f-err-soft' });
+    row.append(h('div', { class: 'f-av', style: 'background:' + tint(p.person_id), text: initials(p.display_name) }), h('div', { class: 'f-t' }, h('div', { class: 'f-n', text: p.display_name }), note), h('div', { class: 'f-act' }, sw));
+    paint(); card.append(row);
+  }
+  m.append(card); count(); if (!sharedScreen) foot(m);
+}
+function doneBtn() { return h('button', { class: 'f-btn f-pri', type: 'button', text: 'Done', onclick: () => NCEMSSignIn.lock() }); }
+
+// ---------------------------------------------------------------- Task book (Chief Andrus's probationary task book)
+// The Worker decides every permission. The page only hides buttons that would be refused.
+let TBC = null;            // the catalog (no personal data)
+let TBK = null;            // { byId, phases }
+let tbList = null;         // GET /books result
+let tbBook = null;         // GET /books/{id} result
+let tbPhase = 'P1', tbMode = 'phase', tbOpen = null;
+const TB_ST = { done: ['d', 'Signed off'], prog: ['p', 'In progress'], none: ['n', 'Not started'], lock: ['l', 'Locked'], missing: ['r', 'Missing'], review: ['r', 'TO review'] };
+const TB_LV = { 1: 'Basic Evaluator', 2: 'Shift Supervisor', 3: 'Chief Officer' };
+const TB_GROUP = { 'pre-academy-orientation': 'Pre-academy orientation', academy: 'Academy, weeks 1 to 12', 'operational-proficiency': 'Operational proficiency, weeks 13 to 16', 'phase-signoff': 'Phase sign-off' };
+const hr2 = n => (Math.round((Number(n) || 0) * 100) / 100).toFixed(2);
+const tbNeed = l => l === 1 ? 'Any evaluator' : l === 2 ? 'Shift Supervisor or Chief Officer' : 'Chief Officer only';
+const todayStr = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(new Date());
+const shortDate = d => d ? new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+const tbBookId = () => (location.hash.match(/^#\/taskbook\/(tb_[a-z0-9]+)/) || [])[1] || null;
+
+async function tbCatalog() {
+  if (TBC) return true;
+  const r = await api('GET', '/api/taskbook/v1/catalog');
+  if (r.s !== 200) { toast(r.j.error || 'The app did not get the task book. Try again.'); return false; }
+  TBC = r.j; TBK = { byId: {}, phases: TBC.phases };
+  TBC.phases.forEach(p => p.tasks.forEach(t => { TBK.byId[t.id] = Object.assign({ pk: p.key }, t); }));
+  return true;
+}
+
+async function renderTaskbook() {
+  const m = page('Task book', null); m.append(h('p', { class: 'f-sub', text: 'Loading…' }));
+  if (!(await tbCatalog())) return;
+  const r = await api('GET', '/api/taskbook/v1/books');
+  if (r.s !== 200) { m.lastChild.textContent = r.j.error || 'The app did not get the task books. Try again.'; return; }
+  tbList = r.j;
+  const id = tbBookId();
+  if (id) return renderBook(id);
+  if (!tbList.canSeeAll) {
+    if (tbList.mine) return renderBook(tbList.mine);
+    const p = page('Task book', 'You have no task book. The Training Officer gives a task book to each probationary member.'); foot(p); return;
+  }
+  renderCrew();
+}
+
+function tbBar(phases, mini) {
+  return h('div', { class: 'tb-bar' + (mini ? ' tb-mini' : ''), role: 'img', 'aria-label': 'Progress by phase' },
+    phases.map(p => h('span', { style: 'flex:' + p.total }, h('i', { style: 'width:' + Math.round((p.approved / p.total) * 100) + '%' }))));
+}
+
+function renderCrew() {
+  const L = tbList;
+  const m = page('Task book', 'Probationary firefighters · ' + L.books.filter(b => !b.archived).length + ' active task books',
+    L.canManage ? h('button', { class: 'f-btn f-pri', type: 'button', text: 'Give a task book', onclick: assignPanel }) : null);
+  const active = L.books.filter(b => !b.archived), archived = L.books.filter(b => b.archived);
+  const card = h('div', { class: 'f-card' }, h('div', { class: 'f-ch' }, h('h2', { text: 'Crew progress' }), h('span', { class: 'f-note', text: TBC.totals.approvedEvaluations + ' evaluations in each book' })));
+  if (!active.length) card.append(h('div', { class: 'f-empty', text: L.canManage ? 'No task books yet. Select Give a task book to start one.' : 'No task books yet.' }));
+  const phaseName = k => (TBC.phases.find(p => p.key === k) || {}).name || k;
+  for (const b of active) {
+    const segs = TBC.phases.map(p => ({ total: p.tasks.length + p.tasks.reduce((n, t) => n + (t.checks ? t.checks.length : 0), 0), approved: 0 }));
+    let left = b.approved; segs.forEach(s => { s.approved = Math.min(s.total, left); left -= s.approved; });   // approximate fill in order, for the mini bar only
+    const flags = [];
+    b.advance.forEach(a => flags.push(h('div', { class: 'tb-flag', style: 'color:var(--amber)', text: 'Asks to advance from ' + phaseName(a.phase) })));
+    if (b.review.length) flags.push(h('div', { class: 'tb-flag', style: 'color:var(--red)', text: 'TO review: ' + b.review.join(', ') }));
+    card.append(h('button', { class: 'f-row', type: 'button', onclick: () => { location.hash = '#/taskbook/' + b.book_id; } },
+      h('div', { class: 'tb-cr' },
+        h('div', {}, h('div', { class: 'n', text: b.name }), h('div', { class: 'g' }, b.member_number ? h('span', { class: 'tb-m', text: '#' + b.member_number }) : null, b.member_number ? ' · ' : '', b.shift ? 'Shift ' + b.shift + ' · ' : '', phaseName(b.phase)), flags),
+        h('div', { class: 'bar' }, tbBar(segs)),
+        h('div', { class: 'pc', text: b.percent + '%' }),
+        h('div', { class: 'g hide' }, b.signed + ' of ' + b.tasks + ' tasks signed', h('br'), b.checked + ' of ' + b.items + ' items checked'))));
+  }
+  m.append(card);
+  const waiting = active.flatMap(b => b.advance.map(a => ({ b, text: b.name + ' asks to advance from ' + phaseName(a.phase), sub: a.missing ? a.missing + ' tasks are not signed yet. They show red in the book.' : 'Nothing is missing. The phase sign-off can be signed.' }))
+    .concat(b.review.map(id => ({ b, text: b.name + ' · ' + id + ' has 5 attempts without a pass', sub: 'Tell the Training Officer.' }))));
+  if (waiting.length) {
+    const w = h('div', { class: 'f-card' }, h('div', { class: 'f-ch' }, h('h2', { text: 'Waiting for you' }), h('span', { class: 'f-note', text: 'Things only an officer can clear' })));
+    waiting.forEach(x => w.append(h('div', { class: 'f-row' }, h('div', { class: 'f-t' }, h('div', { class: 'f-n', text: x.text }), h('div', { class: 'f-g', text: x.sub })),
+      h('button', { class: 'f-btn f-sec f-sm', type: 'button', text: 'Open the book', onclick: () => { location.hash = '#/taskbook/' + x.b.book_id; } }))));
+    m.append(w);
+  }
+  if (archived.length) {
+    const a = h('div', { class: 'f-card' }, h('div', { class: 'f-ch' }, h('h2', { text: 'Archived' })));
+    archived.forEach(b => a.append(h('button', { class: 'f-row', type: 'button', onclick: () => { location.hash = '#/taskbook/' + b.book_id; } }, h('div', { class: 'f-t' }, h('div', { class: 'f-n', text: b.name }), h('div', { class: 'f-g', text: b.percent + '% complete' })))));
+    m.append(a);
+  }
+  foot(m);
+}
+
+async function assignPanel() {
+  if (!(await loadPeople())) return;
+  const have = new Set(tbList.books.map(b => b.person_id));
+  const people = S.people.filter(p => p.status !== 'archived');
+  const who = select('person_id', '', [['', 'Choose a person']].concat(people.filter(p => !have.has(p.person_id)).map(p => [p.person_id, p.display_name + (p.member_type === 'probationary' ? ' (probationary)' : '')])));
+  const mentor = select('mentor_person_id', '', [['', 'No mentor']].concat(people.filter(p => p.level).map(p => [p.person_id, p.display_name])));
+  const start = h('input', { name: 'start_date', type: 'date' }), target = h('input', { name: 'target_date', type: 'date' });
+  const err = h('div', { class: 'f-err', role: 'alert' });
+  const go = async () => { if (busy) return; if (!who.value) { err.textContent = 'Choose the person.'; return; } busy = true;
+    const r = await api('POST', '/api/taskbook/v1/books', { person_id: who.value, mentor_person_id: mentor.value || null, start_date: start.value || null, target_date: target.value || null }); busy = false;
+    if (r.s === 200) { closePanel(); toast('Task book given.'); location.hash = '#/taskbook/' + r.j.book.book_id; } else err.textContent = r.j.error || 'The app did not save this. Try again.'; };
+  panel('Give a task book', 'Catalog ' + TBC.version + ' · ' + TBC.totals.tasks + ' tasks',
+    h('div', {}, field('Person', who), field('Mentor or primary supervisor', mentor), field('Start date', start), field('Target completion date', target),
+      h('div', { class: 'f-sum' }, h('b', { text: 'The person must be in the app first.' }), h('span', { text: 'Add new members on the People page. A member sees only their own task book.' })), err),
+    [h('button', { class: 'f-btn f-pri', type: 'button', text: 'Give the task book', onclick: go })]);
+}
+
+async function renderBook(id) {
+  const r = await api('GET', '/api/taskbook/v1/books/' + id);
+  if (r.s !== 200) { const m = page('Task book', r.j.error || 'The app did not get this task book. Try again.'); foot(m); return; }
+  tbBook = r.j;
+  if (!TBK.byId[tbOpen]) tbOpen = null;
+  const pr = tbBook.progress.phases;
+  if (!pr.find(p => p.key === tbPhase)) tbPhase = 'P1';
+  drawBook();
+}
+
+function drawBook() {
+  const B = tbBook, me = B.me, own = me.own;
+  const back = tbList && tbList.canSeeAll ? h('button', { class: 'f-btn f-sec', type: 'button', text: 'All task books', onclick: () => { location.hash = '#/taskbook'; } }) : null;
+  const m = page(own ? 'My task book' : B.person.display_name, null, h('div', { class: 'tb-act' }, back, me.canManage ? h('button', { class: 'f-btn f-sec', type: 'button', text: 'Details', onclick: detailsPanel }) : null));
+  const meta = h('div', { class: 'tb-meta' });
+  const kv = (k, v, mono) => v ? meta.append(h('span', {}, k + ' ', h('b', { class: mono ? 'tb-m' : null, text: v }))) : null;
+  kv('Member no.', B.person.member_number, true); kv('Shift', B.person.shift); kv('Start', B.book.start_date, true); kv('Target', B.book.target_date, true); kv('Mentor', B.mentor);
+  if (B.book.archived_at) meta.append(h('span', { class: 'tb-flag', style: 'color:var(--red)', text: 'Archived' }));
+  m.append(meta);
+
+  // The member initials each sign-off.
+  if (own) {
+    const need = Object.entries(B.tasks).filter(([, t]) => t.signoff && !t.ack).map(([k]) => k);
+    if (need.length) m.append(h('div', { class: 'f-card f-rev' }, h('div', { class: 'f-row', style: 'border-top:0' },
+      h('div', { class: 'f-t' }, h('div', { class: 'f-n', text: need.length === 1 ? '1 sign-off waits for your initials' : need.length + ' sign-offs wait for your initials' }), h('div', { class: 'f-g', text: need.join(', ') + '. Initial each one to say you saw it.' })),
+      h('button', { class: 'f-btn f-pri f-sm', type: 'button', text: 'Initial them', onclick: () => ackAll(need) }))));
+  }
+
+  // Overall progress.
+  const P = B.progress;
+  const strip = h('div', { class: 'tb-strip' });
+  P.phases.forEach(p => {
+    const lab = p.done ? 'Complete' : !p.unlocked ? 'Locked' : p.advance ? p.missing.length + ' missing' : p.key === 'P4' ? 'If needed' : 'In progress';
+    const cells = h('div', { class: 'tb-cells' });
+    TBC.phases.find(x => x.key === p.key).tasks.forEach(t => { const s = B.tasks[t.id].status; cells.append(h('i', { class: s === 'done' ? 'd' : s === 'prog' ? 'p' : s === 'missing' || s === 'review' ? 'r' : s === 'lock' ? 'l' : '', title: t.id + ' · ' + TB_ST[s][1] })); });
+    strip.append(h('div', { class: 'tb-sp' }, h('h3', {}, p.name, h('span', { text: lab })), cells, h('div', { class: 'tb-sm' }, p.signed + ' of ' + p.tasks + ' signed', h('br'), ' · ' + hr2(p.logged) + ' of ~' + hr2(p.suggested) + ' hr')));
+  });
+  const H = B.hours;
+  m.append(h('div', { class: 'f-card' },
+    h('div', { class: 'tb-big' }, h('div', { class: 'tb-pct' }, P.percent + '%', h('small', { text: P.approved + ' of ' + P.total + ' approved evaluations' })),
+      h('div', {}, tbBar(P.phases), h('div', { class: 'tb-pl' }, P.phases.map(p => h('span', { text: p.name }))))),
+    strip,
+    h('div', { class: 'tb-hrs' }, [['instruction', 'Instruction'], ['practice', 'Practice'], ['checks', 'Proficiency checks'], ['suggested', 'Suggested credit'], ['drills', 'Drill attendance (read only)']]
+      .map(([k, l]) => h('div', {}, h('b', { text: H[k] }), h('span', { text: l }))))));
+
+  // Phase tabs and view switch.
+  const phone = innerWidth < 760;
+  const short = { P1: 'One', P2: 'Two', P3: 'Three', P4: 'Four', FIN: 'Close' };
+  const tabs = h('div', { class: 'f-sw', role: 'group', 'aria-label': 'Phase' }, P.phases.map(p => h('button', { type: 'button', 'aria-pressed': tbMode === 'phase' && tbPhase === p.key ? 'true' : 'false', onclick: () => { tbPhase = p.key; tbMode = 'phase'; tbOpen = null; drawBook(); } },
+    (phone ? short[p.key] : p.name) + (p.unlocked ? '' : ' 🔒'))));
+  const modes = h('div', { class: 'f-sw', role: 'group', 'aria-label': 'View' },
+    h('button', { type: 'button', 'aria-pressed': tbMode === 'phase' ? 'true' : 'false', text: 'By phase', onclick: () => { tbMode = 'phase'; drawBook(); } }),
+    h('button', { type: 'button', 'aria-pressed': tbMode === 'full' ? 'true' : 'false', text: 'Full book', onclick: () => { tbMode = 'full'; tbOpen = null; drawBook(); } }));
+  m.append(h('div', { class: 'tb-tabs' }, tbMode === 'phase' ? tabs : null, h('div', { class: 'f-sp' }), modes));
+
+  const shown = tbMode === 'full' ? P.phases : P.phases.filter(p => p.key === tbPhase);
+  for (const p of shown) {
+    const card = h('div', { class: 'f-card' });
+    if (tbMode === 'full') card.append(h('div', { class: 'f-ch' }, h('h2', { text: p.name })));
+    if (!p.unlocked) card.append(h('div', { class: 'f-empty', text: p.name + ' is locked until ' + (P.phases.find(x => x.key === ({ P2: 'P1', P3: 'P2', P4: 'P3', FIN: 'P3' })[p.key]) || {}).name + ' is complete and its sign-off is signed.' }));
+    // Advance request.
+    if (p.unlocked && !p.done && ['P1', 'P2', 'P3'].includes(p.key)) {
+      if (p.advance) {
+        card.append(h('div', { class: 'tb-adv' + (p.missing.length ? ' bad' : ' good') },
+          h('div', { class: 'f-t' }, h('div', { class: 'f-n', text: p.missing.length ? 'Advance asked on ' + when(p.advance) + '. ' + p.missing.length + ' tasks are missing:' : 'Advance asked. Nothing is missing. Sign the phase sign-off.' }),
+            p.missing.length ? h('div', { class: 'tb-jump' }, p.missing.map(id => h('button', { class: 'f-btn f-txt f-sm', type: 'button', text: id, onclick: () => { tbOpen = id; tbPhase = p.key; tbMode = 'phase'; drawBook(); scrollToTask(id); } }))) : null),
+          !own && me.level >= 2 ? h('button', { class: 'f-btn f-sec f-sm', type: 'button', text: 'Clear the request', onclick: () => tbWrite({ kind: 'advclear', phase: p.key }, 'Request cleared.') }) : null));
+      } else if (own || me.level >= 1) {
+        const next = P.phases[P.phases.indexOf(p) + 1];
+        card.append(h('div', { class: 'tb-adv' }, h('div', { class: 'f-t f-g', text: 'When every task is signed, ask to advance. Any missing task turns red.' }),
+          h('button', { class: 'f-btn f-sec f-sm', type: 'button', text: 'Ask to advance to ' + (p.key === 'P3' ? 'Closeout' : next.name), onclick: () => tbWrite({ kind: 'advance', phase: p.key }, 'Request sent.') })));
+      }
+    }
+    let group = null;
+    TBC.phases.find(x => x.key === p.key).tasks.forEach(t0 => {
+      const t = TBK.byId[t0.id];
+      if (t.group && t.group !== group && tbMode === 'phase' && p.key === 'P1') { group = t.group; card.append(h('div', { class: 'tb-grp', text: TB_GROUP[group] || group })); }
+      card.append(taskRow(t));
+      if (tbOpen === t.id) card.append(taskOpen(t));
+    });
+    m.append(card);
+  }
+  foot(m);
+}
+function scrollToTask(id) { requestAnimationFrame(() => { const e = document.getElementById('tb-' + id); if (e) e.scrollIntoView({ block: 'start', behavior: 'smooth' }); }); }
+
+function tbBox(e, cls, small) {
+  const ini = e ? (e.data.initials || initials(e.data.printed || e.by_name)) : '';
+  return h('div', { class: 'tb-box ' + (e ? 'd' : cls || '') + (small ? ' s' : ''), title: e ? (e.data.printed || e.by_name) + ' · ' + shortDate(e.data.date) : null, 'aria-label': e ? 'Signed by ' + (e.data.printed || e.by_name) + ' on ' + shortDate(e.data.date) : null, text: ini });
+}
+function canSignNow(t) { const T = tbBook.tasks[t.id], me = tbBook.me; return !me.own && me.level >= t.reqLevel && T.status !== 'lock' && !T.signoff && !T.blockers.length && !tbBook.book.archived_at; }
+
+function taskRow(t) {
+  const T = tbBook.tasks[t.id], st = TB_ST[T.status];
+  const nAtt = (T.att || []).length;
+  const meta = [t.wkLabel || (t.week ? 'Week ' + t.week : null), 'Credit ' + hr2(t.suggestedCreditHours) + ' hr', 'Sign: ' + TB_LV[t.reqLevel] + (t.reqLevel < 3 ? ' or higher' : ''), !t.noAtt && nAtt ? nAtt + (nAtt > 1 ? ' attempts' : ' attempt') : null].filter(Boolean).join(' · ');
+  const row = h('button', { class: 'tb-row', type: 'button', id: 'tb-' + t.id, 'aria-expanded': tbOpen === t.id ? 'true' : 'false', onclick: () => { tbOpen = tbOpen === t.id ? null : t.id; drawBook(); if (tbOpen) scrollToTask(t.id); } },
+    tbBox(T.signoff, st[0] === 'd' ? '' : st[0]), h('div', { class: 'tb-id', text: t.id }),
+    h('div', { class: 'tb-x' }, h('div', { class: 'tb-ti', text: t.title.replace(/^Academy — /, '') }), h('div', { class: 'tb-mt', text: meta })),
+    h('span', { class: 'tb-pill ' + st[0], text: st[1] }));
+  if (tbMode === 'full' && canSignNow(t)) {
+    return h('div', { class: 'tb-rw' }, row, h('button', { class: 'f-btn f-sec f-sm tb-q', type: 'button', text: t.noAtt ? 'Initial & date' : 'Pass, initial & date', onclick: () => signPanel(t) }));
+  }
+  return row;
+}
+
+function undoBtn(e) {
+  const me = tbBook.me;
+  if (tbBook.book.archived_at) return null;
+  if (me.own ? e.by !== S.me.person_id : me.level < 1) return null;
+  return h('button', { class: 'f-btn f-txt f-sm', type: 'button', text: 'Undo', onclick: () => voidPanel(e) });
+}
+
+function taskOpen(t) {
+  const T = tbBook.tasks[t.id], me = tbBook.me, own = me.own, lv = me.level;
+  const open = T.status !== 'lock' && !tbBook.book.archived_at, signed = !!T.signoff, ev = !own && lv >= 1;
+  const box = h('div', { class: 'tb-open' });
+  box.append(h('p', { text: t.standard }));
+  if (t.signNote) box.append(h('p', { class: 'tb-note', text: t.signNote }));
+  if (t.pre) box.append(h('p', { class: 'tb-note', text: 'Prerequisite: ' + t.pre }));
+  if (T.status === 'review') box.append(h('div', { class: 'tb-adv bad' }, h('div', { class: 'f-t f-n', text: '5 attempts without a pass. Tell the Training Officer.' })));
+
+  // Record-detail fields.
+  if (t.fields) {
+    box.append(h('div', { class: 'tb-blk', text: 'Record details' }));
+    const can = open && !signed && !own && lv >= t.reqLevel;
+    t.fields.forEach(([k, label, multi, opts]) => {
+      const cur = T.fields && T.fields[k] ? T.fields[k].data.v || '' : '';
+      if (!can) { box.append(h('div', { class: 'tb-fv' }, h('span', { text: label }), h('b', { text: cur || '—' }))); return; }
+      const inp = opts ? select(k, cur, opts.map(o => [o, o || 'Not chosen'])) : multi ? h('textarea', { name: k, rows: 3, maxlength: 2000, text: cur }) : h('input', { name: k, value: cur, maxlength: 300, autocomplete: 'off' });
+      const save = h('button', { class: 'f-btn f-sec f-sm', type: 'button', text: 'Save', onclick: () => tbWrite({ kind: 'field', task: t.id, item: k, value: inp.value }, 'Saved.') });
+      box.append(h('div', { class: 'tb-fe' }, field(label, inp), save));
+    });
+  }
+
+  // Checklist and skills.
+  if (t.checks) {
+    const anySkill = t.skills && t.skills.some(Boolean);
+    box.append(h('div', { class: 'tb-blk', text: t.certs ? 'Courses and certificates' : anySkill ? 'Skills: practice time and proficiency check-off' : 'Checklist' }));
+    if (t.certs) box.append(h('p', { class: 'tb-note', text: 'Certificate scans come in a later version. Until then, these items cannot be checked off.' }));
+    t.checks.forEach((c, i) => {
+      const ck = T.checks && T.checks[i], skill = t.skills && t.skills[i];
+      const prac = (T.practice && T.practice['i' + i]) || [];
+      const ph = prac.reduce((n, x) => n + (+x.data.hrs || 0), 0);
+      const acts = h('div', { class: 'tb-ia' });
+      if (skill) acts.append(h('span', { class: 'h', text: 'Practice ' + hr2(ph) + ' hr' }));
+      if (ck) acts.append(h('span', { class: 'h', text: md(ck.data.date) }), !signed && ev && lv >= t.itemLevel ? undoBtn(ck) : null);
+      else if (open && !signed) {
+        if (skill && (ev || own)) acts.append(h('button', { class: 'f-btn f-sec f-sm', type: 'button', text: own ? 'Log my practice' : 'Log practice', onclick: () => practicePanel(t, 'i' + i, c) }));
+        if (ev && lv >= t.itemLevel && !t.certs) acts.append(h('button', { class: 'f-btn f-sec f-sm', type: 'button', text: skill ? 'Proficient' : 'Check off', onclick: () => checkPanel(t, i, c, skill) }));
+      }
+      box.append(h('div', { class: 'tb-sk' }, tbBox(ck, '', true), h('div', { text: c }), acts));
+      if (prac.length && tbOpen === t.id) box.append(h('div', { class: 'tb-pl2' }, prac.map(x => h('div', {}, h('span', { class: 'tb-m', text: md(x.data.date) + ' · ' + x.data.hrs + ' hr' }), ' ' + (x.self ? 'Member (self-reported)' : x.by_name) + (x.data.note ? ' · ' + x.data.note : ''), signed ? null : undoBtn(x)))));
+    });
+    if (ev && lv < t.itemLevel) box.append(h('p', { class: 'tb-note', text: 'Check-off needs a ' + tbNeed(t.itemLevel).replace(' only', '') + '.' }));
+  }
+
+  // Task-level practice (tasks with no checklist).
+  if (t.practiceable) {
+    const prac = (T.practice && T.practice.t) || [];
+    box.append(h('div', { class: 'tb-blk', text: 'Practice' }));
+    prac.forEach(x => box.append(h('div', { class: 'tb-lg' }, h('span', { class: 'tb-m', text: md(x.data.date) + ' · ' + x.data.hrs + ' hr' }), ' ' + (x.self ? 'Member (self-reported)' : x.by_name) + (x.data.note ? ' · ' + x.data.note : ''), signed ? null : undoBtn(x))));
+    if (!prac.length) box.append(h('div', { class: 'tb-lg f-g', text: 'No practice logged.' }));
+    if (open && !signed && (ev || own)) box.append(h('button', { class: 'f-btn f-sec f-sm', type: 'button', text: own ? 'Log my practice' : 'Log practice', onclick: () => practicePanel(t, 't', t.title) }));
+  }
+
+  // Instruction log.
+  if (t.inst || (T.inst && T.inst.length) || (!t.noAtt && !t.phase)) {
+    box.append(h('div', { class: 'tb-blk', text: 'Instruction' }), h('div', { class: 'tb-note', text: 'Instruction only. Not a practical attempt.' }));
+    (T.inst || []).forEach(x => box.append(h('div', { class: 'tb-lg' }, h('span', { class: 'tb-m', text: md(x.data.date) + ' · ' + x.data.hours + ' hr' }), ' ' + [x.data.shift ? 'Shift ' + x.data.shift : null, x.data.who, x.data.time].filter(Boolean).join(' · '), signed ? null : undoBtn(x))));
+    if (open && !signed && ev) box.append(h('button', { class: 'f-btn f-sec f-sm', type: 'button', text: 'Log instruction', onclick: () => logPanel(t, 'inst') }));
+  }
+
+  // Proficiency checks (evaluated attempts).
+  if (!t.noAtt) {
+    box.append(h('div', { class: 'tb-blk', text: 'Proficiency checks' }));
+    (T.att || []).forEach((x, i) => box.append(h('div', { class: 'tb-lg' }, h('span', { class: 'tb-m', text: md(x.data.date) + ' · ' + x.data.hours + ' hr' }),
+      ' ', h('b', { style: 'color:' + (x.data.result === 'Pass' ? 'var(--green)' : 'var(--amber)'), text: x.data.result }), ' · ' + [x.data.who, x.data.notes].filter(Boolean).join(' · ') + (i >= 5 ? ' (cont.)' : ''), signed ? null : undoBtn(x))));
+    if (!(T.att || []).length) box.append(h('div', { class: 'tb-lg f-g', text: 'No checks recorded.' }));
+    if (open && !signed && ev) box.append(h('button', { class: 'f-btn f-sec f-sm', type: 'button', text: 'Record a check', onclick: () => logPanel(t, 'att') }));
+  }
+
+  // Tabular log.
+  if (t.log) {
+    box.append(h('div', { class: 'tb-blk', text: t.log.name }));
+    const tbl = h('table', { class: 'tb-tbl' }, h('thead', {}, h('tr', {}, t.log.cols.map(c => h('th', { text: c })), h('th', {}))));
+    const body = h('tbody'); (T.log || []).forEach(x => body.append(h('tr', {}, x.data.v.map(v => h('td', { text: v })), h('td', {}, signed ? null : undoBtn(x)))));
+    if (!(T.log || []).length) body.append(h('tr', {}, h('td', { colspan: t.log.cols.length + 1, class: 'f-g', text: 'No rows yet.' })));
+    tbl.append(body); box.append(h('div', { class: 'tb-tw' }, tbl));
+    if (open && !signed && (ev || (own && t.id === 'P3-03'))) box.append(h('button', { class: 'f-btn f-sec f-sm', type: 'button', text: 'Add a row', onclick: () => rowPanel(t) }));
+  }
+
+  // Comments.
+  if ((T.comments || []).length || ev) {
+    box.append(h('div', { class: 'tb-blk', text: 'Comments' }));
+    (T.comments || []).forEach(x => box.append(h('div', { class: 'tb-lg' }, h('span', { class: 'tb-m', text: md(x.at.slice(0, 10)) }), ' ' + x.by_name + ': ', x.data.text, undoBtn(x))));
+    if (ev && !tbBook.book.archived_at) box.append(h('button', { class: 'f-btn f-sec f-sm', type: 'button', text: 'Add a comment', onclick: () => commentPanel(t) }));
+  }
+
+  // Sign-off.
+  const sign = h('div', { class: 'tb-sign' }, tbBox(T.signoff));
+  if (signed) {
+    const s = T.signoff.data;
+    sign.append(h('div', { class: 'f-t' }, h('b', { text: t.signLabel || 'Signed off' }), h('div', { class: 'tb-mt', text: s.printed + ' (' + s.initials + ') · ' + TB_LV[s.level] + ' · ' + shortDate(s.date) }),
+      h('div', { class: 'tb-mt', text: 'Member initials: ' + (T.ack ? T.ack.data.initials + ' · ' + shortDate(T.ack.data.date) : 'waiting') })));
+    if (own && !T.ack) sign.append(h('button', { class: 'f-btn f-pri', type: 'button', text: 'Initial as the member', onclick: () => tbWrite({ kind: 'ack', task: t.id }, 'Initialed.') }));
+    if (!own && lv >= t.reqLevel && !tbBook.book.archived_at) sign.append(undoBtn(T.signoff));
+  } else {
+    const bl = T.blockers;
+    sign.append(h('div', { class: 'f-t' }, h('b', { text: 'Sign-off' }), h('div', { class: 'tb-mt', text: T.status === 'lock' ? 'This phase is locked.' : bl.length ? 'Before the sign-off: ' + bl.join(', ') + '.' : tbNeed(t.reqLevel) + ' can sign.' }),
+      t.memberAck ? h('div', { class: 'tb-mt', text: 'Member statement: ' + t.memberAck }) : null));
+    if (!own && lv >= 1 && lv < t.reqLevel) sign.append(h('span', { class: 'tb-mt', text: 'Needs a ' + tbNeed(t.reqLevel).replace(' only', '') + '.' }));
+    if (canSignNow(t)) sign.append(h('button', { class: 'f-btn f-pri', type: 'button', text: 'Sign off', onclick: () => signPanel(t) }));
+  }
+  box.append(sign);
+  return box;
+}
+
+// ----- writes
+async function tbWrite(body, msg) {
+  if (busy) return false; busy = true;
+  const r = await api('POST', '/api/taskbook/v1/books/' + tbBook.book.book_id + '/entry', body); busy = false;
+  if (r.s === 200) { closePanel(); toast(msg || 'Saved.'); await renderBook(tbBook.book.book_id); return true; }
+  toast(r.j.error || 'The app did not save this. Try again.'); return false;
+}
+async function tbPanelWrite(err, body, msg) {
+  if (busy) return; busy = true;
+  const r = await api('POST', '/api/taskbook/v1/books/' + tbBook.book.book_id + '/entry', body); busy = false;
+  if (r.s === 200) { closePanel(); toast(msg || 'Saved.'); renderBook(tbBook.book.book_id); } else err.textContent = r.j.error || 'The app did not save this. Try again.';
+}
+async function ackAll(ids) { for (const id of ids) { if (!(await tbWrite({ kind: 'ack', task: id }, 'Initialed.'))) return; } }
+const dateIn = () => h('input', { name: 'date', type: 'date', value: todayStr(), max: todayStr() });
+const hrsIn = (name, v) => h('input', { name, type: 'number', min: 0, max: 24, step: 0.25, inputmode: 'decimal', value: v || '' });
+const iniIn = () => h('input', { name: 'initials', maxlength: 6, autocomplete: 'off', value: tbBook.me.initials });
+const shiftIn = () => select('shift', S.me.shift || '', [['', 'None'], ['A', 'A'], ['B', 'B'], ['C', 'C'], ['X', 'X'], ['Y', 'Y']]);
+
+function practicePanel(t, item, label) {
+  const own = tbBook.me.own, err = h('div', { class: 'f-err', role: 'alert' });
+  const d = dateIn(), hrs = hrsIn('hrs'), note = h('input', { name: 'note', maxlength: 300, autocomplete: 'off' });
+  panel(own ? 'Log my practice' : 'Log practice', t.id + ' · ' + label,
+    h('div', {}, own ? h('div', { class: 'f-sum' }, h('b', { text: 'This shows as self-reported.' }), h('span', { text: 'Practice time is not a check-off. An evaluator still marks the skill proficient.' })) : null,
+      field('Date', d), field('Hours', hrs), field('Note (optional)', note), err),
+    [h('button', { class: 'f-btn f-pri', type: 'button', text: 'Save', onclick: () => tbPanelWrite(err, { kind: 'practice', task: t.id, item, date: d.value, hrs: hrs.value, note: note.value || undefined }) })]);
+}
+function checkPanel(t, i, label, skill) {
+  const err = h('div', { class: 'f-err', role: 'alert' }), d = dateIn(), ini = iniIn(), eh = hrsIn('evalHrs');
+  panel(skill ? 'Mark proficient' : 'Check off', t.id + ' · ' + label,
+    h('div', {}, field('Your initials', ini), field('Date', d), skill ? field('Check-off time (hours)', eh) : null,
+      h('div', { class: 'f-sum' }, h('b', { text: 'Your name goes on this record.' }), h('span', { text: S.me.display_name + ' · ' + TB_LV[tbBook.me.level] })), err),
+    [h('button', { class: 'f-btn f-pri', type: 'button', text: skill ? 'Proficient — initial & date' : 'Initial & date', onclick: () => tbPanelWrite(err, { kind: 'check', task: t.id, item: i, initials: ini.value, date: d.value, evalHrs: eh.value || undefined }, 'Checked off.') })]);
+}
+function logPanel(t, kind) {
+  const err = h('div', { class: 'f-err', role: 'alert' }), d = dateIn(), sh = shiftIn(), who = h('input', { name: 'who', maxlength: 80, value: S.me.display_name, autocomplete: 'off' });
+  const time = h('input', { name: 'time', type: 'time' }), hrs = hrsIn('hours'), notes = h('input', { name: 'notes', maxlength: 1000, autocomplete: 'off' });
+  let result = null;
+  const rb = h('div', { class: 'f-sw', role: 'group', 'aria-label': 'Result' }, ['Pass', 'Not yet'].map(v => h('button', { type: 'button', 'aria-pressed': 'false', text: v, onclick: e => { result = v; rb.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === e.currentTarget ? 'true' : 'false')); } })));
+  const att = kind === 'att';
+  panel(att ? 'Record a proficiency check' : 'Log instruction', t.id + ' · ' + t.title,
+    h('div', {}, att ? field('Result', rb) : h('div', { class: 'f-sum' }, h('b', { text: 'Instruction only.' }), h('span', { text: 'This is not a practical attempt.' })),
+      field('Date', d), field('Shift', sh), field(att ? 'Evaluator (printed name and rank)' : 'Instructor', who), field('Time', time), field('Hours', hrs), att ? field('Notes (optional)', notes) : null, err),
+    [h('button', { class: 'f-btn f-pri', type: 'button', text: 'Save', onclick: () => { if (att && !result) { err.textContent = 'Choose Pass or Not yet.'; return; } tbPanelWrite(err, { kind, task: t.id, date: d.value, shift: sh.value || null, who: who.value, time: time.value || undefined, hours: hrs.value, result: result || undefined, notes: notes.value || undefined }); } })]);
+}
+function rowPanel(t) {
+  const err = h('div', { class: 'f-err', role: 'alert' }), ins = t.log.cols.map(c => h('input', { name: c, maxlength: 300, autocomplete: 'off' }));
+  panel('Add a row', t.id + ' · ' + t.log.name, h('div', {}, t.log.cols.map((c, i) => field(c, ins[i])), err),
+    [h('button', { class: 'f-btn f-pri', type: 'button', text: 'Add the row', onclick: () => tbPanelWrite(err, { kind: 'logrow', task: t.id, values: ins.map(x => x.value) }) })]);
+}
+function commentPanel(t) {
+  const err = h('div', { class: 'f-err', role: 'alert' }), tx = h('textarea', { name: 'text', rows: 5, maxlength: 2000 });
+  panel('Add a comment', t.id + ' · Remediation, documentation or notes', h('div', {}, field('Comment', tx), err),
+    [h('button', { class: 'f-btn f-pri', type: 'button', text: 'Save', onclick: () => tbPanelWrite(err, { kind: 'comment', task: t.id, text: tx.value }) })]);
+}
+function signPanel(t) {
+  const T = tbBook.tasks[t.id], err = h('div', { class: 'f-err', role: 'alert' }), d = dateIn(), ini = iniIn(), hrs = hrsIn('hours');
+  const needPass = !t.noAtt && !(T.att || []).some(a => a.data.result === 'Pass');
+  panel('Sign off ' + t.id, t.title,
+    h('div', {}, field('Your initials', ini), field('Date', d), needPass ? field('Hours for the passing check', hrs) : null,
+      h('div', { class: 'f-sum' }, h('b', { text: needPass ? 'This also records one passing proficiency check.' : 'Your name goes on this sign-off.' }), h('span', { text: S.me.display_name + ' · ' + TB_LV[tbBook.me.level] })), err),
+    [h('button', { class: 'f-btn f-pri', type: 'button', text: t.noAtt ? 'Initial & date' : 'Pass, initial & date', onclick: () => tbPanelWrite(err, { kind: 'signoff', task: t.id, initials: ini.value, date: d.value, quick: needPass, hours: hrs.value || undefined }, 'Signed off.') })]);
+}
+function voidPanel(e) {
+  const err = h('div', { class: 'f-err', role: 'alert' }), why = h('input', { name: 'reason', maxlength: 300, autocomplete: 'off', placeholder: 'For example: entered on the wrong task' });
+  const go = async () => { if (busy) return; if (!why.value.trim()) { err.textContent = 'Say why you undo this record.'; return; } busy = true;
+    const r = await api('POST', '/api/taskbook/v1/books/' + tbBook.book.book_id + '/void', { entry_id: e.id, reason: why.value }); busy = false;
+    if (r.s === 200) { closePanel(); toast('Undone.'); renderBook(tbBook.book.book_id); } else err.textContent = r.j.error || 'The app did not save this. Try again.'; };
+  panel('Undo this record', (e.by_name || '') + ' · ' + when(e.at),
+    h('div', {}, h('div', { class: 'f-sum' }, h('b', { text: 'Nothing is deleted.' }), h('span', { text: 'The record stays in the history, marked undone, with your name and the reason.' })), field('Why do you undo it?', why), err),
+    [h('button', { class: 'f-btn f-pri', type: 'button', text: 'Undo', onclick: go })]);
+}
+async function detailsPanel() {
+  if (!(await loadPeople())) return;
+  const b = tbBook.book, err = h('div', { class: 'f-err', role: 'alert' });
+  const mentor = select('mentor_person_id', b.mentor_person_id || '', [['', 'No mentor']].concat(S.people.filter(p => p.level && p.status !== 'archived').map(p => [p.person_id, p.display_name])));
+  const start = h('input', { name: 'start_date', type: 'date', value: b.start_date || '' }), target = h('input', { name: 'target_date', type: 'date', value: b.target_date || '' });
+  const save = async extra => { if (busy) return; busy = true;
+    const r = await api('POST', '/api/taskbook/v1/books/' + b.book_id + '/update', Object.assign({ mentor_person_id: mentor.value || null, start_date: start.value || null, target_date: target.value || null }, extra || {})); busy = false;
+    if (r.s === 200) { closePanel(); toast('Saved.'); renderBook(b.book_id); } else err.textContent = r.j.error || 'The app did not save this. Try again.'; };
+  panel(tbBook.person.display_name, 'Task book ' + b.catalog_version + ' · Given ' + when(b.created_at),
+    h('div', {}, field('Mentor or primary supervisor', mentor), field('Start date', start), field('Target completion date', target), err,
+      h('button', { class: 'f-btn f-txt', type: 'button', text: b.archived_at ? 'Restore this task book' : 'Archive this task book', onclick: () => save({ archived: !b.archived_at }) })),
+    [h('button', { class: 'f-btn f-pri', type: 'button', text: 'Save', onclick: () => save() })]);
+}
 
 // ---------------------------------------------------------------- People (officers see it; only administrators change it)
 async function loadPeople() {
@@ -392,9 +1078,10 @@ async function download(what) {
 // ---------------------------------------------------------------- sign-in (the shared ncems-id sign-in; this page does not change it)
 NCEMSSignIn.init({
   app: 'fd13', clientId: CLIENT_ID, appName: 'Fire District 13 Crew', logo: 'badge-fd13.png', fonts: false, theme: theme(),
+  shared: true, sharedSetupBy: 'An administrator', sharedHelp: 'Ask the Training Officer to add you to the app. Then sign in one time on your own phone to choose your NCEMS PIN.',
   async onSignedIn(session) {
     const r = await api('GET', '/api/core/v1/me', null, session && session.token);
-    if (r.s === 200) { S = { me: r.j.me, can: r.j.can, waiting: r.j.waiting || 0, people: null, signins: null }; render(); return; }
+    if (r.s === 200) { S = { me: r.j.me, can: r.j.can, shared: !!r.j.shared, waiting: r.j.waiting || 0, drillNotices: r.j.drillNotices || 0, people: null, signins: null }; render(); return; }
     if (r.s === 403 && r.j.pending) return { pending: true, title: 'Almost there', text: 'An officer needs to approve you. Ask the Training Officer.' };
     if (r.s === 401 && r.j.code === 'microsoft-needed') return { microsoft: true, text: 'Sign in with Microsoft again.' };
     return { pending: true, title: 'Something went wrong', text: r.j.error || 'The app cannot reach the server. Try again.' };

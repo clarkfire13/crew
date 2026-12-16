@@ -71,9 +71,13 @@ test('A token that says alg "none" is refused', async () => {
   eq((await call('GET', '/api/core/v1/me', t)).s, 401);
 });
 test('A token from another issuer is refused', async () => { eq((await call('GET', '/api/core/v1/me', Object.assign({ iss: 'someone' }, ADMIN))).s, 401); });
-test('A shared-computer token is refused on every route that exists now', async () => {
-  eq((await call('GET', '/api/core/v1/me', Object.assign({ shared: true }, ADMIN))).s, 401);
+test('On a shared computer an administrator has no administrator powers', async () => {
+  await call('GET', '/api/core/v1/me', ADMIN);
+  const r = await call('GET', '/api/core/v1/me', Object.assign({ shared: true }, ADMIN)); eq(r.s, 200); eq(r.j.shared, true); eq(r.j.can.admin, false); eq(r.j.can.officer, false);
   eq((await call('GET', '/api/core/v1/people', Object.assign({ shared: true }, ADMIN))).s, 401);
+  eq((await call('GET', '/api/core/v1/signins', Object.assign({ shared: true }, ADMIN))).s, 401);
+  eq((await call('GET', '/api/core/v1/export/people', Object.assign({ shared: true }, ADMIN))).s, 401);
+  eq((await call('GET', '/api/drills/v1/chart', Object.assign({ shared: true }, ADMIN))).s, 401);
 });
 test('A request from another web address is refused', async () => { eq((await call('GET', '/api/core/v1/me', ADMIN, undefined, { origin: 'https://evil.example' })).s, 403); });
 test('The CORS header names only the app address', async () => { eq((await call('GET', '/api/core/v1/version')).h.get('Access-Control-Allow-Origin'), ORIGIN); });
