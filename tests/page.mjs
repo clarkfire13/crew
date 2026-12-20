@@ -177,6 +177,7 @@ await test('The chart in the dark theme', async () => { const p = await open('to
 // ---- the task book: Dillon Danger (made-up, probationary) gets a book ----
 let BOOK;
 const clickText = async (p, sel, txt) => { for (const bt of await p.$$(sel)) if ((await bt.evaluate(e => e.textContent.trim())) === txt) { await bt.click(); return true; } return false; };
+let SHIFT = null;
 const wait = ms => new Promise(r => setTimeout(r, ms));
 await test('Task book: seed a book with some records', async () => {
   const r = await wcall('POST', '/api/taskbook/v1/books', 'to', { person_id: PID.di, start_date: '2027-02-01', target_date: '2028-01-31', mentor_person_id: PID.sup }); ok(r.s === 200, JSON.stringify(r.j)); BOOK = r.j.book.book_id;
@@ -333,6 +334,53 @@ await test('Task book: the printable book shows every phase, the sign-offs and t
   await p.emulateMediaType('print'); const hidden = await p.evaluate(() => ['.f-rail', '.pr-bar'].every(sel => { const e = document.querySelector(sel); return !e || getComputedStyle(e).display === 'none'; })); ok(hidden, 'app shows in print');
   await p.pdf({ path: ROOT + '/tests/out/tb-print.pdf', format: 'Letter' }); await p.close();
   const q = await open('wy', '#/taskbook/' + BOOK + '/print'); await wait(500); ok(!(await text(q)).includes('Dillon'), 'another member printed the book'); await q.close();
+});
+await test('Open shifts: an administrator posts one from the Schedule panel', async () => {
+  const vid = env.DB.raw.prepare("SELECT person_id FROM people WHERE oid='oid-vol'").get().person_id; PID.vol = vid;
+  env.DB.raw.prepare('UPDATE people SET schedule_name = ? WHERE person_id = ?').run('Val Volunteer', vid);
+  const p = await open('admin', '#/schedule', 1440, 900); await wait(400);
+  ok(await clickText(p, '.sc-adm button', 'Post an open shift'), 'no post button'); await wait(300);
+  await p.$eval('input[name=date]', e => { e.value = '2027-04-03'; }); await p.type('input[name=label]', 'Covers a sick call');
+  await p.select('select[name=ask]', ''); await p.screenshot({ path: ROOT + '/tests/out/shift-post.png' });
+  ok(await clickText(p, '.f-pf button', 'Post the shift'), 'no submit'); await wait(600);
+  const s = env.DB.raw.prepare("SELECT * FROM shift WHERE date = '2027-04-03'").get(); ok(s && s.unit === 'E51' && s.halves === 1 && s.label === 'Covers a sick call', JSON.stringify(s)); SHIFT = s.id; await p.close();
+});
+await test('Open shifts: a volunteer sees it on the Day view and raises a hand for the night half', async () => {
+  const p = await open('vol', '#/schedule', 393, 852); await wait(500);
+  ok((await text(p)).includes('Open shifts'), 'no open shifts card');
+  await (await p.$('.sc-os .sc-chip')).click(); await wait(300);
+  ok(await clickText(p, '.f-panel button', 'Night half (19:30 to 07:30)'), 'no half button'); await wait(500);
+  eq2(env.DB.raw.prepare('SELECT portion FROM shift_offer WHERE shift_id = ? AND person_id = ?').get(SHIFT, PID.vol).portion, 'night');
+  await p.screenshot({ path: ROOT + '/tests/out/shift-phone-day.png' }); await p.close();
+});
+await test('Open shifts: the administrator page shows the hand and who already works; Pick asks the person', async () => {
+  await wcall('POST', '/api/shift/v1/hand', 'bo', { shift_id: SHIFT });
+  const p = await open('admin', '#/schedule/shifts', 1440, 900); await wait(500);
+  const t = await text(p); ok(t.includes('Val Volunteer · Night half') && t.includes('Already works that day'), t.slice(0, 600));
+  await p.screenshot({ path: ROOT + '/tests/out/shift-admin.png' });
+  ok(await clickText(p, '.sc-adc button', 'Pick'), 'no pick'); await wait(600);
+  eq2(env.DB.raw.prepare("SELECT person_id FROM shift_offer WHERE shift_id = ? AND status = 'asked'").get(SHIFT).person_id, PID.bo); await p.close();
+});
+await test('Open shifts: a notification button (?answer=a1) confirms; the to-do line shows; Done clears it', async () => {
+  const p = await b.newPage(); await p.close();
+  const q = await open('bo', '?answer=a1#/schedule/shift/' + SHIFT, 393, 852); await wait(800);
+  eq2(env.DB.raw.prepare('SELECT status FROM shift WHERE id = ?').get(SHIFT).status, 'assigned'); await q.close();
+  const a = await open('admin', '#/schedule/shifts', 1440, 900); await wait(500);
+  ok((await text(a)).includes('To do in Aladtec'), 'no to-do'); ok(await clickText(a, '.f-rev button', 'Done'), 'no Done'); await wait(500);
+  eq2(env.DB.raw.prepare('SELECT todo FROM shift WHERE id = ?').get(SHIFT).todo, 'done'); await a.close();
+});
+await test('Month view: crew names per day, "You", open-shift chips; a list on a phone; a staff member cannot open the admin page', async () => {
+  await wcall('POST', '/api/shift/v1/post', 'admin', { id: 'sh_pagetest0001', unit: 'E52', date: '2027-04-08', start: '08:00', end: '16:00', ask: null });
+  await wcall('POST', '/api/shift/v1/post', 'admin', { id: 'sh_pagetest0002', unit: 'E51', date: '2027-04-12', start: '07:30', end: '07:30', halves: true, urgent: true, ask: null });
+  await wcall('POST', '/api/shift/v1/hand', 'vol', { shift_id: 'sh_pagetest0002' });
+  const p = await open('admin', '#/schedule/month', 1440, 1000); await wait(600);
+  ok((await text(p)).includes('March 2027'), 'not this month'); await (await p.$('button[aria-label="Month after"]')).click(); await wait(600);
+  const t = await text(p); ok(t.includes('April 2027') && t.includes('E51'), t.slice(0, 300));
+  ok(await p.$('.sc-mgrid .sc-chip.open'), 'no open chip'); ok(await p.$('.sc-mgrid .sc-chip.done'), 'no filled chip'); await p.screenshot({ path: ROOT + '/tests/out/shift-month.png' }); await p.close();
+  const v = await open('vol', '#/schedule/month', 393, 852); await wait(600); await (await v.$('button[aria-label="Month after"]')).click(); await wait(600);
+  ok(await v.$('.sc-ag'), 'no phone list'); ok((await text(v)).includes('You'), 'no You'); await v.screenshot({ path: ROOT + '/tests/out/shift-month-phone.png', fullPage: true }); await v.close();
+  const d = await open('admin', '#/schedule/month', 1440, 1000, true); await wait(600); await (await d.$('button[aria-label="Month after"]')).click(); await wait(600); await d.screenshot({ path: ROOT + '/tests/out/shift-month-dark.png' }); await d.close();
+  const w = await open('vol', '#/schedule/shifts'); await wait(400); ok(!(await text(w)).includes('To do in Aladtec') && (await text(w)).includes('Only an administrator'), 'staff saw admin page'); await w.close();
 });
 await test('The page has no script errors', async () => { ok(!errors.length, errors.join('\n')); });
 await b.close();

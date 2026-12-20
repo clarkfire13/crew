@@ -1,6 +1,6 @@
 // Fire District 13 Crew: service worker. It does ONE job: notifications. No caching and no offline copies,
 // so the app you open is always the current one from the server.
-// A notice may carry two answer words (m.a); where the device shows buttons (Android, computers) they are those words,
+// A notice may carry two answer words (m.a): a message question, an open shift (Raise hand / Pass), or a pick (Yes / I can't); where the device shows buttons (Android, computers) they are those words,
 // and a tap carries "a1" or "a2" to the app. Nothing in a notice is trusted as a link outside this app.
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
@@ -9,7 +9,7 @@ self.addEventListener('push', e => {
   let m = {};
   try { m = e.data ? e.data.json() : {}; } catch (x) {}
   const tag = typeof m.g === 'string' ? m.g.slice(0, 60) : undefined;
-  const answers = /^msg-m_/.test(tag || '') && Array.isArray(m.a) && m.a.length === 2;
+  const answers = /^(msg-m_|shift-sh_|pick-sh_)/.test(tag || '') && Array.isArray(m.a) && m.a.length === 2;
   e.waitUntil(self.registration.showNotification(String(m.t || 'Fire District 13 Crew').slice(0, 80), {
     body: String(m.b || '').slice(0, 160),
     icon: '/icon-192.png', badge: '/icon-192.png',

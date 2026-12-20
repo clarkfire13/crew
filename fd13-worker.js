@@ -16,7 +16,7 @@
 //
 // No secrets are in this file. ADMIN_OIDS (a Cloudflare variable) names the first administrator(s).
 
-const VERSION = '0.7.0';
+const VERSION = '0.8.0';
 const APP = 'fd13';
 const ORIGINS = ['https://crew.clarkfire13.org'];
 const LEVELS = ['basic', 'super', 'chief'];
@@ -1519,6 +1519,279 @@ async function msgDrillAnswers(db, sessionId) {
 }
 // =================== END MESSAGES MODULE ===================
 
+// ===================== OPEN SHIFTS MODULE =====================
+// Shift pickup (features/OPEN-SHIFTS-FEATURES.md §4, Derek 2026-12-20): an administrator posts an open shift, people raise a
+// hand or pass, an administrator picks one person, that person confirms, and a to-do line says to put it in Aladtec.
+// Aladtec stays the schedule of record. Nothing is deleted: a shift taken down is marked removed; every step is in shift_log.
+const SH_UNITS = { E51: 'Engine 51', E52: 'Engine 52', E50: 'Engine 50' };
+const SH_PORTIONS = { whole: 'whole shift', day: 'day half', night: 'night half' };
+const shReady = new WeakSet();
+
+async function ensureShifts(db) {
+  if (shReady.has(db)) return;
+  await db.batch([
+    db.prepare(`CREATE TABLE IF NOT EXISTS shift (id TEXT PRIMARY KEY, date TEXT NOT NULL, unit TEXT NOT NULL, start TEXT NOT NULL, end TEXT NOT NULL, halves INTEGER NOT NULL DEFAULT 0,
+      label TEXT, urgent INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'open', assignee TEXT, assignee_name TEXT, assignee_portion TEXT, assigned_at TEXT,
+      picked_by TEXT, todo TEXT, todo_at TEXT, todo_by TEXT, removed_reason TEXT, created_at TEXT NOT NULL, created_by TEXT NOT NULL, created_by_name TEXT NOT NULL, updated_at TEXT NOT NULL)`),
+    db.prepare(`CREATE INDEX IF NOT EXISTS shift_date ON shift(date)`),
+    // One row per person per shift. status: active (hand up), passed, withdrawn, asked (picked, waiting for them), declined, awarded, not_awarded
+    db.prepare(`CREATE TABLE IF NOT EXISTS shift_offer (shift_id TEXT NOT NULL, person_id TEXT NOT NULL, name TEXT NOT NULL, status TEXT NOT NULL, portion TEXT, at TEXT NOT NULL,
+      asked_at TEXT, asked_by TEXT, asked_by_name TEXT, answered_at TEXT, PRIMARY KEY (shift_id, person_id))`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS shift_log (id INTEGER PRIMARY KEY AUTOINCREMENT, shift_id TEXT NOT NULL, at TEXT NOT NULL, by_person TEXT, by_name TEXT, action TEXT NOT NULL, detail TEXT)`)
+  ]);
+  shReady.add(db);
+}
+const shLog = (db, id, me, action, detail) => db.prepare('INSERT INTO shift_log (shift_id, at, by_person, by_name, action, detail) VALUES (?, ?, ?, ?, ?, ?)')
+  .bind(id, nowIso(), me ? me.person_id : null, me ? me.display_name : 'the app', action, detail ? JSON.stringify(detail) : null);
+const shWhen = s => SH_UNITS[s.unit] + ' · ' + new Date(s.date + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'numeric', day: 'numeric', timeZone: 'UTC' }) + ' · ' + s.start + ' to ' + s.end;
+function shPortionHours(s, p) { if (!s.halves || !p || p === 'whole') return s.start + ' to ' + s.end; return p === 'day' ? s.start + ' to 19:30' : '19:30 to ' + s.end; }
+
+// Who is on each fire rig, per day, from the saved schedule; and whether Engine 51 is under 2 (Chief 52 does not count).
+async function shScheduleDays(db) {
+  await ensureSchedule(db);
+  const v = await db.prepare('SELECT data FROM schedule_view WHERE id = 1').first();
+  return v ? JSON.parse(v.data) : null;
+}
+function shCrew(view, date) {
+  const d = view && view.days[date]; if (!d) return null;
+  const out = {}; for (const u of Object.keys(SH_UNITS)) out[u] = [...new Set((d.units[u] || []).map(r => r[1]))];
+  const e51 = new Set((d.units.E51 || []).filter(r => !/chief|c52/i.test(r[0]) && !/chief/i.test((view.units.E51.seats || {})[r[0]] || '')).map(r => schedName(r[1]))).size;
+  return { units: out, e51 };
+}
+// Is this person already on the schedule that day (any rig, from their own My shifts list, or on a fire rig by name)?
+async function shAlreadyWorking(db, view, personIds, date) {
+  const out = {};
+  const ps = personIds.length ? ((await db.prepare(`SELECT person_id, schedule_name, display_name FROM people WHERE person_id IN (${personIds.map(() => '?').join(',')})`).bind(...personIds).all()).results || []) : [];
+  for (const p of ps) {
+    const mine = await db.prepare('SELECT data FROM schedule_mine WHERE person_id = ?').bind(p.person_id).first();
+    const hits = mine ? JSON.parse(mine.data).filter(x => x[0] === date).map(x => x[3] + (x[4] ? ' ' + x[4] : '') + ' ' + x[5] + ' to ' + x[6]) : [];
+    if (!hits.length && view && view.days[date]) {
+      const names = new Set([p.schedule_name, p.display_name].filter(Boolean).map(schedName));
+      for (const [u, rows] of Object.entries(view.days[date].units)) rows.forEach(r => { if (names.has(schedName(r[1]))) hits.push(SH_UNITS[u] + ' ' + r[2] + ' to ' + r[3]); });
+    }
+    if (hits.length) out[p.person_id] = hits;
+  }
+  return out;
+}
+// A to-do line goes away by itself when the schedule shows the person on that rig that day.
+async function shAutoTodo(db, view) {
+  if (!view) return;
+  const open = (await db.prepare("SELECT s.*, p.schedule_name, p.display_name FROM shift s LEFT JOIN people p ON p.person_id = s.assignee WHERE s.status = 'assigned' AND s.todo = 'open'").all()).results || [];
+  for (const s of open) {
+    const d = view.days[s.date]; if (!d) continue;
+    const names = new Set([s.schedule_name, s.display_name].filter(Boolean).map(schedName));
+    if ((d.units[s.unit] || []).some(r => names.has(schedName(r[1])))) {
+      const t = nowIso();
+      await db.batch([db.prepare("UPDATE shift SET todo = 'auto', todo_at = ?, updated_at = ? WHERE id = ? AND todo = 'open'").bind(t, t, s.id), shLog(db, s.id, null, 'todo.cleared_by_schedule', null)]);
+    }
+  }
+}
+function shPublic(s, myOffer) {
+  return { id: s.id, date: s.date, unit: s.unit, unit_name: SH_UNITS[s.unit], start: s.start, end: s.end, halves: !!s.halves, label: s.label || null, urgent: !!s.urgent,
+    status: s.status, assignee_name: s.status === 'assigned' ? s.assignee_name : null, assignee_portion: s.assignee_portion || null,
+    mine: myOffer ? { status: myOffer.status, portion: myOffer.portion, asked_by: myOffer.asked_by_name || null } : null };
+}
+
+async function shiftsRoute(request, env, db, path, m, me, actor, tok, isAdmin) {
+  await ensureShifts(db); await ensureMessages(db);
+  const u = new URL(request.url), today = pacDate(Date.now());
+  const body = m === 'POST' ? await readBody(request) : {};
+  const getShift = async id => /^sh_[a-z0-9]{8,24}$/.test(id || '') ? db.prepare('SELECT * FROM shift WHERE id = ?').bind(id).first() : null;
+
+  // The month: who is on each fire rig (from Aladtec), Engine 51 short days, and the open shifts. Everyone signed in.
+  if (path === '/api/shift/v1/month' && m === 'GET') {
+    const mo = /^\d{4}-\d{2}$/.test(u.searchParams.get('month') || '') ? u.searchParams.get('month') : today.slice(0, 7);
+    const first = mo + '-01', last = new Date(Date.UTC(+mo.slice(0, 4), +mo.slice(5, 7), 0)).toISOString().slice(0, 10);
+    const view = await shScheduleDays(db); await shAutoTodo(db, view);
+    const myName = me.schedule_name ? schedName(me.schedule_name) : null;
+    const shifts = (await db.prepare("SELECT * FROM shift WHERE date >= ? AND date <= ? AND status != 'removed' ORDER BY date, start").bind(first, last).all()).results || [];
+    const offers = shifts.length ? ((await db.prepare(`SELECT * FROM shift_offer WHERE person_id = ? AND shift_id IN (${shifts.map(() => '?').join(',')})`).bind(me.person_id, ...shifts.map(s => s.id)).all()).results || []) : [];
+    const days = [];
+    for (let d = new Date(first + 'T12:00:00Z'); d.toISOString().slice(0, 10) <= last; d.setUTCDate(d.getUTCDate() + 1)) {
+      const k = d.toISOString().slice(0, 10), c = shCrew(view, k);
+      days.push({ date: k, known: !!c, units: c ? Object.fromEntries(Object.entries(c.units).map(([un, names]) => [un, names.map(n => ({ name: n, you: !!myName && schedName(n) === myName }))])) : null,
+        short: !!c && c.e51 < 2 && k >= today, e51: c ? c.e51 : null,
+        shifts: shifts.filter(s => s.date === k).map(s => shPublic(s, offers.find(o => o.shift_id === s.id))) });
+    }
+    if (isAdmin && shifts.length) {
+      const cnt = (await db.prepare(`SELECT shift_id, SUM(status = 'active') AS hands, SUM(status = 'asked') AS asked FROM shift_offer WHERE shift_id IN (${shifts.map(() => '?').join(',')}) GROUP BY shift_id`).bind(...shifts.map(s => s.id)).all()).results || [];
+      days.forEach(d => d.shifts.forEach(s => { const c = cnt.find(x => x.shift_id === s.id) || {}; s.hands = c.hands || 0; s.asked = !!c.asked; }));
+    }
+    return json(request, 200, { month: mo, today, days, schedule: !!view, canPost: isAdmin });
+  }
+
+  // Open shifts from today on, with my answer. Everyone signed in.
+  if (path === '/api/shift/v1/open' && m === 'GET') {
+    const rows = (await db.prepare("SELECT * FROM shift WHERE date >= ? AND status != 'removed' ORDER BY date, start LIMIT 200").bind(addDaysIso(today, -1)).all()).results || [];
+    const mine = rows.length ? ((await db.prepare(`SELECT * FROM shift_offer WHERE person_id = ? AND shift_id IN (${rows.map(() => '?').join(',')})`).bind(me.person_id, ...rows.map(s => s.id)).all()).results || []) : [];
+    const hands = rows.length ? ((await db.prepare(`SELECT shift_id, COUNT(*) AS n FROM shift_offer WHERE status IN ('active','asked') AND shift_id IN (${rows.map(() => '?').join(',')}) GROUP BY shift_id`).bind(...rows.map(s => s.id)).all()).results || []) : [];
+    const out = rows.filter(s => s.status === 'open' || (s.status === 'assigned' && s.assignee === me.person_id && s.date >= today))
+      .map(s => Object.assign(shPublic(s, mine.find(o => o.shift_id === s.id)), isAdmin ? { hands: (hands.find(h => h.shift_id === s.id) || {}).n || 0 } : {}));
+    return json(request, 200, { shifts: out, canPost: isAdmin });
+  }
+
+  // Raise a hand / pass / take my hand down.
+  if ((path === '/api/shift/v1/hand' || path === '/api/shift/v1/pass' || path === '/api/shift/v1/withdraw') && m === 'POST') {
+    const s = await getShift(body.shift_id);
+    if (!s || s.status === 'removed') return say(request, 404, 'This open shift is no longer here.');
+    if (s.status !== 'open') return say(request, 400, 'This shift is already filled.');
+    if (s.date < today) return say(request, 400, 'This shift is in the past.');
+    const cur = await db.prepare('SELECT * FROM shift_offer WHERE shift_id = ? AND person_id = ?').bind(s.id, me.person_id).first();
+    if (cur && cur.status === 'asked') return say(request, 409, 'An officer picked you for this shift. Answer the question: yes or I can\'t.');
+    const t = nowIso();
+    if (path.endsWith('/hand')) {
+      const portion = s.halves && SH_PORTIONS[body.portion] ? body.portion : 'whole';
+      await db.batch([db.prepare(`INSERT INTO shift_offer (shift_id, person_id, name, status, portion, at) VALUES (?, ?, ?, 'active', ?, ?)
+        ON CONFLICT(shift_id, person_id) DO UPDATE SET status = 'active', portion = excluded.portion, at = excluded.at, asked_at = NULL, asked_by = NULL, asked_by_name = NULL, answered_at = NULL`)
+        .bind(s.id, me.person_id, me.display_name, portion, t), shLog(db, s.id, me, 'hand.raised', { portion })]);
+      return json(request, 200, { ok: true });
+    }
+    if (path.endsWith('/pass')) {
+      await db.batch([db.prepare(`INSERT INTO shift_offer (shift_id, person_id, name, status, at) VALUES (?, ?, ?, 'passed', ?)
+        ON CONFLICT(shift_id, person_id) DO UPDATE SET status = 'passed', at = excluded.at`).bind(s.id, me.person_id, me.display_name, t), shLog(db, s.id, me, 'passed', null)]);
+      return json(request, 200, { ok: true });
+    }
+    if (!cur || cur.status !== 'active') return say(request, 400, 'Your hand is not up for this shift.');
+    await db.batch([db.prepare("UPDATE shift_offer SET status = 'withdrawn', at = ? WHERE shift_id = ? AND person_id = ?").bind(t, s.id, me.person_id), shLog(db, s.id, me, 'hand.withdrawn', null)]);
+    return json(request, 200, { ok: true });
+  }
+
+  // The picked person answers. One answer only: the claim is one statement that can succeed one time.
+  if (path === '/api/shift/v1/confirm' && m === 'POST') {
+    const s = await getShift(body.shift_id);
+    if (!s || s.status === 'removed') return say(request, 404, 'This open shift is no longer here.');
+    const yes = body.answer === 'yes', no = body.answer === 'no';
+    if (!yes && !no) return say(request, 400, 'Answer yes or I can\'t.');
+    const t = nowIso(), via = body.via === 'push' ? 'push' : 'app';
+    const claim = await db.prepare(`UPDATE shift_offer SET status = ?, answered_at = ? WHERE shift_id = ? AND person_id = ? AND status = 'asked'`).bind(yes ? 'awarded' : 'declined', t, s.id, me.person_id).run();
+    if (!(claim.meta && claim.meta.changes === 1)) return say(request, 409, 'There is no question waiting for you on this shift.');
+    const off = await db.prepare('SELECT * FROM shift_offer WHERE shift_id = ? AND person_id = ?').bind(s.id, me.person_id).first();
+    if (no) {
+      await shLog(db, s.id, me, 'pick.declined', { via }).run();
+      if (off.asked_by) await pushTo(env, db, [off.asked_by], { t: me.display_name + " can't take it", b: shWhen(s), u: '/#/schedule/shifts', g: 'shift-ans-' + s.id });
+      return json(request, 200, { ok: true, answer: 'no' });
+    }
+    const give = await db.prepare("UPDATE shift SET status = 'assigned', assignee = ?, assignee_name = ?, assignee_portion = ?, assigned_at = ?, picked_by = ?, todo = 'open', updated_at = ? WHERE id = ? AND status = 'open'")
+      .bind(me.person_id, me.display_name, off.portion || 'whole', t, off.asked_by, t, s.id).run();
+    if (!(give.meta && give.meta.changes === 1)) {   // the shift changed under us: undo our claim
+      await db.prepare("UPDATE shift_offer SET status = 'not_awarded' WHERE shift_id = ? AND person_id = ?").bind(s.id, me.person_id).run();
+      return say(request, 409, 'This shift was filled or taken down a moment ago.');
+    }
+    const others = ((await db.prepare("SELECT person_id FROM shift_offer WHERE shift_id = ? AND person_id != ? AND status IN ('active','asked')").bind(s.id, me.person_id).all()).results || []).map(x => x.person_id);
+    await db.batch([db.prepare("UPDATE shift_offer SET status = 'not_awarded' WHERE shift_id = ? AND person_id != ? AND status IN ('active','asked')").bind(s.id, me.person_id),
+      shLog(db, s.id, me, 'pick.accepted', { via, portion: off.portion }), auditStmt(db, actor, 'shift', 'shift', s.id, 'shift.assigned', null, { person: me.person_id, portion: off.portion })]);
+    if (off.asked_by) await pushTo(env, db, [off.asked_by], { t: me.display_name + ' said yes', b: shWhen(s) + '. Put it in Aladtec.', u: '/#/schedule/shifts', g: 'shift-ans-' + s.id });
+    if (others.length) await pushTo(env, db, others, { t: 'Open shift filled', b: shWhen(s) + ' went to someone else. Thank you for raising your hand.', u: '/#/schedule', g: 'shift-' + s.id });
+    return json(request, 200, { ok: true, answer: 'yes' });
+  }
+
+  // ---- administrators only from here ----
+  if (!isAdmin) return say(request, 403, 'Only an administrator can do this.');
+
+  if (path === '/api/shift/v1/post' && m === 'POST') {
+    const id = /^sh_[a-z0-9]{8,24}$/.test(body.id || '') ? body.id : null;
+    const unit = SH_UNITS[body.unit] ? body.unit : null, date = /^\d{4}-\d{2}-\d{2}$/.test(body.date || '') ? body.date : null;
+    const start = /^([01]\d|2[0-3]):[0-5]\d$/.test(body.start || '') ? body.start : null, end = /^([01]\d|2[0-3]):[0-5]\d$/.test(body.end || '') ? body.end : null;
+    if (!id || !unit || !date || !start || !end) return say(request, 400, 'Choose the rig, the date and the hours.');
+    if (date < today) return say(request, 400, 'The date is in the past.');
+    const halves = body.halves === true && start === '07:30' && end === '07:30';
+    const label = clean(body.label, 80) || null, urgent = body.urgent === true, t = nowIso();
+    const ins = await db.prepare('INSERT OR IGNORE INTO shift (id, date, unit, start, end, halves, label, urgent, status, created_at, created_by, created_by_name, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
+      .bind(id, date, unit, start, end, halves ? 1 : 0, label, urgent ? 1 : 0, 'open', t, me.person_id, me.display_name, t).run();
+    if (!(ins.meta && ins.meta.changes === 1)) return say(request, 409, 'This shift was already posted.');
+    await db.batch([shLog(db, id, me, 'posted', { unit, date, start, end, halves, label, urgent }), auditStmt(db, actor, 'shift', 'shift', id, 'shift.posted', null, { unit, date, start, end })]);
+    // Ask a group: worked out here from the people table, never from the page (picked names are checked).
+    let n = 0, reached = 0;
+    const target = Object.prototype.hasOwnProperty.call(MSG_TARGETS, body.ask) ? body.ask : null;
+    if (target) {
+      const ps = (await db.prepare("SELECT * FROM people WHERE status != 'archived'").all()).results || [];
+      const picked = new Set(Array.isArray(body.people) ? body.people.slice(0, 500).map(String) : []);
+      const to = ps.filter(p => p.person_id !== me.person_id && (target === 'pick' ? picked.has(p.person_id) : p.status === 'active' && msgGroups(p)[target]));
+      n = to.length;
+      const s = await getShift(id);
+      const soon = date === today ? 'today' : date === addDaysIso(today, 1) ? 'tomorrow' : null;
+      reached = await pushTo(env, db, to.map(p => p.person_id), { t: urgent ? '🚨 URGENT: Open shift' + (soon ? ' ' + soon : '') : 'Open shift: can you work it?', b: shWhen(s) + (label ? ' · ' + label : ''), u: '/#/schedule/shift/' + id, g: 'shift-' + id, h: urgent ? 1 : 0, a: ['Raise hand', 'Pass'] });
+      await shLog(db, id, me, 'asked', { target, n, reached }).run();
+    }
+    return json(request, 200, { ok: true, id, n, reached });
+  }
+
+  // Everything that waits for an administrator.
+  if (path === '/api/shift/v1/admin' && m === 'GET') {
+    const view = await shScheduleDays(db); await shAutoTodo(db, view);
+    const shifts = (await db.prepare("SELECT * FROM shift WHERE (status = 'open' AND date >= ?) OR (status = 'assigned' AND todo = 'open') ORDER BY date, start LIMIT 300").bind(addDaysIso(today, -1)).all()).results || [];
+    const offers = shifts.length ? ((await db.prepare(`SELECT * FROM shift_offer WHERE shift_id IN (${shifts.map(() => '?').join(',')}) ORDER BY at`).bind(...shifts.map(s => s.id)).all()).results || []) : [];
+    const out = [];
+    for (const s of shifts) {
+      const os = offers.filter(o => o.shift_id === s.id);
+      const busy = await shAlreadyWorking(db, view, os.filter(o => ['active', 'asked'].includes(o.status)).map(o => o.person_id), s.date);
+      out.push(Object.assign(shPublic(s, null), { todo: s.todo, assignee_id: s.assignee, assigned_at: s.assigned_at,
+        offers: os.map(o => ({ person_id: o.person_id, name: o.name, status: o.status, portion: o.portion, at: o.at, asked_at: o.asked_at, asked_by: o.asked_by_name, working: busy[o.person_id] || null })) }));
+    }
+    return json(request, 200, { shifts: out });
+  }
+
+  if (path === '/api/shift/v1/pick' && m === 'POST') {
+    const s = await getShift(body.shift_id);
+    if (!s || s.status !== 'open') return say(request, 400, 'This shift is not open.');
+    const pid = String(body.person_id || '');
+    if (pid === me.person_id) return say(request, 403, 'You cannot give a shift to yourself.');
+    const busy = await db.prepare("SELECT name FROM shift_offer WHERE shift_id = ? AND status = 'asked'").bind(s.id).first();
+    if (busy) return say(request, 409, busy.name + ' was already asked. Take it back first.');
+    const t = nowIso();
+    const r = await db.prepare("UPDATE shift_offer SET status = 'asked', asked_at = ?, asked_by = ?, asked_by_name = ? WHERE shift_id = ? AND person_id = ? AND status = 'active'").bind(t, me.person_id, me.display_name, s.id, pid).run();
+    if (!(r.meta && r.meta.changes === 1)) return say(request, 409, 'This person does not have a hand up now.');
+    const o = await db.prepare('SELECT * FROM shift_offer WHERE shift_id = ? AND person_id = ?').bind(s.id, pid).first();
+    await shLog(db, s.id, me, 'picked', { person: pid, portion: o.portion }).run();
+    const reached = await pushTo(env, db, [pid], { t: me.display_name + ' picked you', b: SH_UNITS[s.unit] + ' · ' + shWhen(s).split(' · ')[1] + ' · ' + shPortionHours(s, o.portion) + '. Can you take it?', u: '/#/schedule/shift/' + s.id, g: 'pick-' + s.id, h: s.urgent ? 1 : 0, a: ["Yes, I'll take it", "I can't"] });
+    return json(request, 200, { ok: true, reached });
+  }
+  if (path === '/api/shift/v1/takeback' && m === 'POST') {
+    const s = await getShift(body.shift_id);
+    if (!s || s.status !== 'open') return say(request, 400, 'This shift is not open.');
+    const r = await db.prepare("UPDATE shift_offer SET status = 'active', asked_at = NULL, asked_by = NULL, asked_by_name = NULL WHERE shift_id = ? AND status = 'asked'").bind(s.id).run();
+    if (!(r.meta && r.meta.changes === 1)) return say(request, 409, 'Nobody is waiting to answer on this shift.');
+    await shLog(db, s.id, me, 'pick.taken_back', null).run();
+    return json(request, 200, { ok: true });
+  }
+  if (path === '/api/shift/v1/done' && m === 'POST') {
+    const s = await getShift(body.shift_id), t = nowIso();
+    const r = s ? await db.prepare("UPDATE shift SET todo = 'done', todo_at = ?, todo_by = ?, updated_at = ? WHERE id = ? AND status = 'assigned' AND todo = 'open'").bind(t, me.person_id, t, s.id).run() : null;
+    if (!(r && r.meta && r.meta.changes === 1)) return say(request, 409, 'This to-do is already done.');
+    await shLog(db, s.id, me, 'todo.done', null).run();
+    return json(request, 200, { ok: true });
+  }
+  if (path === '/api/shift/v1/remove' && m === 'POST') {
+    const s = await getShift(body.shift_id), reason = clean(body.reason, 200);
+    if (!s || s.status !== 'open') return say(request, 400, 'Only an open shift can be taken down.');
+    if (!reason) return say(request, 400, 'Say why you take it down.');
+    const t = nowIso();
+    const r = await db.prepare("UPDATE shift SET status = 'removed', removed_reason = ?, updated_at = ? WHERE id = ? AND status = 'open'").bind(reason, t, s.id).run();
+    if (!(r.meta && r.meta.changes === 1)) return say(request, 409, 'Someone else changed this shift. Look again.');
+    const hands = ((await db.prepare("SELECT person_id FROM shift_offer WHERE shift_id = ? AND status IN ('active','asked')").bind(s.id).all()).results || []).map(x => x.person_id);
+    await db.batch([db.prepare("UPDATE shift_offer SET status = 'not_awarded' WHERE shift_id = ? AND status IN ('active','asked')").bind(s.id), shLog(db, s.id, me, 'removed', { reason }),
+      auditStmt(db, actor, 'shift', 'shift', s.id, 'shift.removed', null, { reason })]);
+    if (hands.length) await pushTo(env, db, hands, { t: 'Open shift taken down', b: shWhen(s) + ' is no longer open.', u: '/#/schedule', g: 'shift-' + s.id });
+    return json(request, 200, { ok: true });
+  }
+  return say(request, 404, 'This address is not in the app.');
+}
+function addDaysIso(d, n) { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); }
+// Badge counts: an administrator's waiting work; anyone's "picked you, please confirm".
+async function shiftBadge(db, me, isAdmin) {
+  await ensureShifts(db);
+  const today = pacDate(Date.now());
+  const ask = await db.prepare("SELECT COUNT(*) AS n FROM shift_offer o JOIN shift s ON s.id = o.shift_id WHERE o.person_id = ? AND o.status = 'asked' AND s.status = 'open'").bind(me.person_id).first();
+  let admin = 0;
+  if (isAdmin) {
+    const a = await db.prepare("SELECT COUNT(DISTINCT s.id) AS n FROM shift s JOIN shift_offer o ON o.shift_id = s.id WHERE s.status = 'open' AND s.date >= ? AND o.status = 'active' AND NOT EXISTS (SELECT 1 FROM shift_offer x WHERE x.shift_id = s.id AND x.status = 'asked')").bind(today).first();
+    const t = await db.prepare("SELECT COUNT(*) AS n FROM shift WHERE status = 'assigned' AND todo = 'open'").first();
+    admin = (a ? a.n : 0) + (t ? t.n : 0);
+  }
+  return { confirm: ask ? ask.n : 0, admin };
+}
+// =================== END OPEN SHIFTS MODULE ===================
+
 async function route(request, env, url) {
   const db = env.DB; await ensureSchema(db);
   const path = url.pathname.replace(/\/+$/, '');
@@ -1530,7 +1803,7 @@ async function route(request, env, url) {
   if (path.startsWith('/api/drills/v1/tv/') && m === 'GET') return drillsTv(request, db, path);
   if (path === '/api/taskbook/v1/tv/crew-progress' && m === 'GET') return taskbookTv(request, db);
 
-  const isAdminRoute = (/^\/api\/core\/v1\/(people|signins|export)/.test(path) && !(path === '/api/core/v1/people' && m === 'GET')) || /^\/api\/msg\/v1\/(send|people|archive|msg\/m_[a-z0-9]+\/nudge)$/.test(path) || path === '/api/schedule/v1/names';
+  const isAdminRoute = (/^\/api\/core\/v1\/(people|signins|export)/.test(path) && !(path === '/api/core/v1/people' && m === 'GET')) || /^\/api\/msg\/v1\/(send|people|archive|msg\/m_[a-z0-9]+\/nudge)$/.test(path) || path === '/api/schedule/v1/names' || /^\/api\/shift\/v1\/(post|admin|pick|takeback|done|remove)$/.test(path);
   // A shared station computer may only: say who is signed in, and take attendance.
   const sharedOk = (path === '/api/core/v1/me' && m === 'GET') || (path === '/api/drills/v1/roll' && m === 'GET') || (path === '/api/drills/v1/attendance' && m === 'POST') || (path === '/api/drills/v1/sessions' && m === 'GET');
   const tok = await verifyToken(request, env, isAdminRoute ? { maxAuthAgeDays: 30 } : { allowShared: sharedOk });
@@ -1546,13 +1819,14 @@ async function route(request, env, url) {
   if (path === '/api/core/v1/me' && m === 'GET') {
     const waiting = isAdmin ? (await db.prepare('SELECT COUNT(*) AS n FROM signins WHERE dismissed_at IS NULL AND oid NOT IN (SELECT oid FROM people WHERE oid IS NOT NULL)').first()).n : 0;
     const notices = R.drillsAll ? (await drillsState(db, env)).notices.filter(n => !n.done).length : 0;
-    return json(request, 200, { version: VERSION, me: publicPerson(me, true), shared: !!tok.shared, can: { admin: isAdmin, officer: isOfficer, takeAttendance: R.takeAttendance, excuse: R.excuse, drillsAll: R.drillsAll, drillsShift: R.drillsShift, editSchedule: R.editSchedule, taskbookLevel: tbMyLevel(me, tok.shared), taskbookManage: tbCanManage(me, tok.shared), taskbookAll: tbCanSeeAll(me, tok.shared) }, waiting, drillNotices: notices, msgUnanswered: tok.shared ? 0 : await msgUnanswered(db, me.person_id) });
+    return json(request, 200, { version: VERSION, me: publicPerson(me, true), shared: !!tok.shared, can: { admin: isAdmin, officer: isOfficer, takeAttendance: R.takeAttendance, excuse: R.excuse, drillsAll: R.drillsAll, drillsShift: R.drillsShift, editSchedule: R.editSchedule, taskbookLevel: tbMyLevel(me, tok.shared), taskbookManage: tbCanManage(me, tok.shared), taskbookAll: tbCanSeeAll(me, tok.shared) }, waiting, drillNotices: notices, msgUnanswered: tok.shared ? 0 : await msgUnanswered(db, me.person_id), shifts: tok.shared ? { confirm: 0, admin: 0 } : await shiftBadge(db, me, isAdmin) });
   }
 
   if (path.startsWith('/api/drills/v1/')) return drillsRoute(request, env, db, path, m, me, actor, R, tok);
   if (path.startsWith('/api/taskbook/v1/')) return taskbookRoute(request, env, db, path, m, me, actor, tok);
   if (path.startsWith('/api/schedule/v1/')) return scheduleRoute(request, env, db, path, m, me, tok, actor);
   if (path.startsWith('/api/msg/v1/')) return messagesRoute(request, env, db, path, m, me, actor, tok, isAdmin);
+  if (path.startsWith('/api/shift/v1/')) return shiftsRoute(request, env, db, path, m, me, actor, tok, isAdmin);
 
   // The people list: officers see everyone; nobody else sees this list.
   if (path === '/api/core/v1/people' && m === 'GET') {

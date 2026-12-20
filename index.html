@@ -150,6 +150,26 @@ button.tb-row:hover{background:var(--ground)}.tb-row:focus-visible{outline:2px s
 .tb-cr .n{font-weight:500}.tb-cr .g{color:var(--muted);font-size:14px}.tb-cr .pc{font:700 30px var(--head)}
 .tb-flag{font-size:13px;font-weight:600}
 .sc-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.sc-mode{margin-left:6px}.sc-adm{display:inline-flex;gap:8px;flex-wrap:wrap}.sc-help{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 6px}
+.sc-chip{display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;font:600 13px var(--body);padding:5px 8px;border-radius:6px;border:0;white-space:nowrap;overflow:hidden;text-align:left;cursor:pointer;min-height:28px}
+.sc-chip span{overflow:hidden;text-overflow:ellipsis}.sc-chip.big{font-size:15px;padding:10px 12px;border-radius:8px;min-height:44px}
+.sc-chip.open{background:var(--red);color:#fff}.sc-chip.short{background:var(--red-bg);color:var(--red);box-shadow:inset 0 0 0 1px var(--red);cursor:default}
+.sc-chip.wait{background:var(--grey);color:var(--muted)}.sc-chip.done{background:var(--green);color:#fff}.sc-chip.mine{background:var(--green-bg);color:var(--green)}
+.sc-chip.ask{background:var(--amber-fill);color:#3d2a00}
+.sc-mgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.sc-mh{padding:8px 10px;font-size:14px;color:var(--muted);border-bottom:1px solid var(--border)}
+.sc-mc{min-height:120px;border-right:1px solid var(--border);border-bottom:1px solid var(--border);padding:6px 8px;display:flex;flex-direction:column;gap:5px;min-width:0}
+.sc-mc.o{background:var(--ground)}.sc-mc.p{opacity:.6}.sc-mc.t{background:var(--amber-bg)}
+.sc-mn{align-self:flex-start;border:0;background:none;padding:0;font-size:13px;color:var(--muted);cursor:pointer}.sc-mc.t .sc-mn{color:var(--amber);font-weight:700}
+.sc-crew{font-size:12.5px;line-height:1.35;overflow-wrap:anywhere}.sc-crew b{font-weight:700;color:var(--muted);margin-right:4px}.sc-crew .me{font-weight:700;color:var(--green)}
+.sc-ag{display:flex;flex-direction:column;gap:6px}.sc-agd{border:0;background:none;text-align:left;font:700 16px var(--body);color:var(--ink);padding:14px 0 2px}.sc-agd.t{color:var(--amber)}
+.sc-ag .sc-crew{font-size:15px}
+.sc-leg{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;font-size:14px;color:var(--muted)}.sc-leg span{display:inline-flex;align-items:center;gap:6px}.sc-leg i.sc-chip{width:16px;min-height:12px;height:12px;padding:0;display:inline-block}
+.sc-os{margin-bottom:16px}.sc-osr{display:flex;align-items:center;gap:14px;padding:10px 20px;border-top:1px solid var(--border)}.sc-osr .sc-chip{width:auto;min-width:180px;max-width:50%}
+.sc-q{background:var(--amber-bg);border-radius:10px;padding:16px}.sc-qt{font:700 22px/1.2 var(--head);margin-bottom:4px}.sc-qb{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.sc-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sc-adc{margin-bottom:14px}.sc-busy .f-n{color:var(--muted)}.sc-askd{background:var(--grey)}.sc-oth{padding:8px 20px}.sc-adf{padding:6px 12px 10px;display:flex;justify-content:flex-end}
+@media (max-width:759px){.sc-osr{flex-direction:column;align-items:stretch}.sc-osr .sc-chip{max-width:none}.sc-adm{width:100%}}
 .sc-arw{width:44px;height:44px;border-radius:999px;border:0;background:var(--raised);display:grid;place-items:center;font-size:22px;color:var(--ink);cursor:pointer}.sc-arw:disabled{opacity:.4}
 .sc-date{position:relative;font:700 30px var(--head);color:var(--ink);padding:0 6px;cursor:pointer}
 .sc-pick{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
@@ -255,7 +275,7 @@ a.f-btn{text-decoration:none;display:inline-flex;align-items:center}
 'use strict';
 // Fire District 13 Crew — the page. Every permission is checked by the Worker (fd13-api). This page only hides buttons.
 // Rules: CLAUDE.md. Words: WORDS.md. Nothing about a person is kept on the device: records live in memory only.
-const VERSION = '0.7.1';
+const VERSION = '0.8.0';
 const API = 'https://fd13-api.d-langdon.workers.dev';
 const CLIENT_ID = '3651d91e-ea1b-4f3e-9c26-21b822d27ddf';
 
@@ -331,12 +351,12 @@ let S = null;   // { me, can, waiting, people, signins }
 function clearAll() {
   S = null; closePanel();
   $('f-main').textContent = ''; $('f-rail').textContent = ''; $('f-bar').textContent = '';
-  $('f-app').hidden = true; $('f-bar').hidden = true; $('f-rail').hidden = false; chart = null; tbList = null; tbBook = null; tbOpen = null; schedDay = null; msgList = null;
+  $('f-app').hidden = true; $('f-bar').hidden = true; $('f-rail').hidden = false; chart = null; tbList = null; tbBook = null; tbOpen = null; schedDay = null; schedMonth = null; msgList = null;
 }
 
 // ---------------------------------------------------------------- the frame
 const SECTIONS = [
-  { key: 'schedule', label: 'Schedule', icon: 'schedule' },
+  { key: 'schedule', label: 'Schedule', icon: 'schedule', count: () => schedCount() },
   { key: 'messages', label: 'Messages', icon: 'messages', count: () => S.msgUnanswered || 0 },
   { key: 'drills', label: 'Drills', icon: 'drills', count: () => S.drillNotices || 0 },
   { key: 'taskbook', label: 'Task book', icon: 'taskbook' },
@@ -822,12 +842,15 @@ const fullName = n => String(n).includes(',') ? String(n).split(',').map(s => s.
 const genText = g => { const m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):?(\d{2})/.exec(g || ''); if (!m) return g || ''; const hh = +m[4]; return mdy(m[1] + '-' + m[2] + '-' + m[3]) + ' ' + ((hh % 12) || 12) + ':' + m[5] + ' ' + (hh < 12 ? 'AM' : 'PM'); };
 
 async function renderSchedule() {
+  const mode = shMode();
+  if (mode === 'month') return renderMonth();
+  if (mode === 'shifts') return renderShiftsAdmin();
   const m = $('f-main'); m.textContent = '';
   m.append(h('p', { class: 'f-sub', text: 'Loading the schedule…' }));
   const day = schedDay;
   const wide = innerWidth >= 760;
   const [r, mine] = await Promise.all([api('GET', '/api/schedule/v1/days?from=' + (day || '') + '&n=' + (wide ? 7 : 1)), api('GET', '/api/schedule/v1/mine')]);
-  if (current() !== 'schedule' || !S) return;
+  if (current() !== 'schedule' || !S || shMode() === 'month' || shMode() === 'shifts') return;
   m.textContent = '';
   if (r.s !== 200) { page('Schedule', r.j.error || 'The app did not get the schedule. Try again.'); return; }
   const D = r.j;
@@ -841,7 +864,8 @@ async function renderSchedule() {
     h('button', { class: 'sc-arw', type: 'button', 'aria-label': 'Day after', text: '›', disabled: schedDay >= D.range.last ? true : null, onclick: () => go(1) }),
     h('label', { class: 'sc-date' }, h('span', { text: mdy(schedDay) + ' ▾' }), picker),
     schedDay !== D.today ? h('button', { class: 'f-btn f-sec', type: 'button', text: 'Today', onclick: () => { schedDay = D.today; renderSchedule(); } }) : null,
-    h('span', { class: 'sc-src', text: [d0.shift ? d0.shift + ' shift' : null, '07:30 to 07:30', 'from Aladtec ' + genText(D.generated_at)].filter(Boolean).join(' · ') }));
+    schedSwitch('day'),
+    h('span', { class: 'sc-src', text: [d0.shift ? d0.shift + ' shift' : null, '07:30 to 07:30', 'from Aladtec ' + genText(D.generated_at)].filter(Boolean).join(' · ') }), schedAdminBtns());
   m.append(top);
   if (D.stale || D.pull_failed) m.append(h('div', { class: 'f-card f-rev sc-warn' }, h('div', { class: 'f-row', style: 'border-top:0' }, h('div', { class: 'f-t' },
     h('div', { class: 'f-n', text: 'The schedule may be out of date.' }), h('div', { class: 'f-g', text: 'Last pulled from Aladtec ' + genText(D.generated_at) + '. Check Aladtec before you rely on it.' })))));
@@ -852,7 +876,7 @@ async function renderSchedule() {
   else D.order.forEach(u => {
     const rows = d0.units[u], name = D.units[u];
     const card = h('div', { class: 'sc-card' }, h('h2', {}, name, u === 'E51' ? h('span', { class: d0.e51.people >= d0.e51.min ? 'sc-ok' : 'sc-low', text: d0.e51.people + ' on · minimum ' + d0.e51.min }) : null));
-    if (u === 'E51' && d0.e51.people < d0.e51.min && S.can.admin && schedDay >= D.today) card.append(h('button', { class: 'f-btn f-sec f-sm sc-help', type: 'button', text: 'Ask for help', onclick: () => composePanel('help') }));
+    if (u === 'E51' && d0.e51.people < d0.e51.min && S.can.admin && schedDay >= D.today) card.append(h('span', { class: 'sc-help' }, h('button', { class: 'f-btn f-pri f-sm', type: 'button', text: 'Post an open shift', onclick: () => postShiftPanel({ unit: 'E51', date: schedDay }) }), h('button', { class: 'f-btn f-sec f-sm', type: 'button', text: 'Ask for help', onclick: () => composePanel('help') })));
     if (!rows.length) card.append(h('div', { class: 'sc-empty', text: 'Nobody is scheduled on ' + name + '.' }));
     rows.forEach(x => {
       const notes = [x.trade ? 'Trade' + (x.trade_for ? ', for ' + fullName(x.trade_for) : '') : null, x.start && x.end && !(x.start === '07:30' && x.end === '07:30') ? x.start + ' to ' + x.end : null, x.you ? 'You' : null].filter(Boolean);
@@ -861,6 +885,7 @@ async function renderSchedule() {
     cards.append(card);
   });
   m.append(cards);
+  openShiftsCard(m);
   if (!d0.missing && d0.off.length) {
     const off = h('p', { class: 'sc-off' }, 'Off today: ');
     d0.off.forEach((o, i) => off.append(i ? ' · ' : '', h('b', { text: fullName(o.person) }), ' (' + o.kind + (o.start && o.end && o.start !== o.end ? ', ' + o.start + ' to ' + o.end : '') + ')'));
@@ -901,12 +926,234 @@ async function renderSchedule() {
 }
 // The left and right arrow keys change the day.
 document.addEventListener('keydown', e => {
-  if (!S || S.shared || current() !== 'schedule' || !schedDay) return;
+  if (!S || S.shared || current() !== 'schedule' || shMode() !== 'day' || !schedDay) return;
   if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
   if ($('f-layer').childElementCount) return;
   if (e.key === 'ArrowLeft') { schedDay = addDays(schedDay, -1); renderSchedule(); }
   if (e.key === 'ArrowRight') { schedDay = addDays(schedDay, 1); renderSchedule(); }
 });
+
+// ---------------------------------------------------------------- Open shifts and the month calendar
+// Administrators post a shift; people raise a hand or pass; an administrator picks one person; that person says yes or "I can't".
+// Then a to-do line says to put it in Aladtec. Aladtec stays the schedule of record.
+let schedMonth = null;     // 'YYYY-MM' shown in Month
+const SH_PORT = { whole: 'Whole shift', day: 'Day half (07:30 to 19:30)', night: 'Night half (19:30 to 07:30)' };
+const shMode = () => { const x = location.hash.match(/^#\/schedule\/(month|shifts|shift\/(sh_[a-z0-9]+))/); return !x ? 'day' : x[1] === 'month' ? 'month' : x[1] === 'shifts' ? 'shifts' : 'shift'; };
+const shOpenId = () => (location.hash.match(/^#\/schedule\/shift\/(sh_[a-z0-9]+)/) || [])[1] || null;
+const shId = () => { const b = new Uint8Array(12); crypto.getRandomValues(b); return 'sh_' + Array.from(b, x => 'abcdefghijkmnpqrstuvwxyz23456789'[x % 32]).join(''); };
+const shHours = s => s.start === '07:30' && s.end === '07:30' ? 'Whole shift, 07:30 to 07:30' : s.start + ' to ' + s.end;
+const shWhen = s => s.unit_name + ' · ' + mdy(s.date) + ' · ' + shHours(s);
+const schedCount = () => (S.shifts ? S.shifts.confirm + S.shifts.admin : 0);
+function shRefreshBadge() { api('GET', '/api/core/v1/me').then(r => { if (r.s === 200 && S) { S.shifts = r.j.shifts; S.msgUnanswered = r.j.msgUnanswered || 0; drawFrame(); } }); }
+
+// The top line of the Schedule: Day | Month, and the administrator buttons.
+function schedSwitch(mode) {
+  return h('div', { class: 'f-sw sc-mode', role: 'group', 'aria-label': 'Day or month' },
+    h('button', { type: 'button', 'aria-pressed': mode === 'day' ? 'true' : 'false', text: 'Day', onclick: () => { location.hash = '#/schedule'; } }),
+    h('button', { type: 'button', 'aria-pressed': mode === 'month' ? 'true' : 'false', text: 'Month', onclick: () => { location.hash = '#/schedule/month'; } }));
+}
+function schedAdminBtns() {
+  if (!S.can.admin) return null;
+  const n = S.shifts ? S.shifts.admin : 0;
+  return h('span', { class: 'sc-adm' },
+    h('button', { class: 'f-btn f-sec', type: 'button', text: 'Open shifts' + (n ? ' · ' + n + ' waiting' : ''), onclick: () => { location.hash = '#/schedule/shifts'; } }),
+    h('button', { class: 'f-btn f-pri', type: 'button', text: 'Post an open shift', onclick: () => postShiftPanel() }));
+}
+
+// A chip for one open shift (month cell, day list).
+function shiftChip(s, big) {
+  let cls = 'open', right = s.halves ? 'Whole or a half' : shHours(s).replace('Whole shift, ', '');
+  if (s.status === 'assigned') { cls = s.mine && s.mine.status === 'awarded' ? 'mine' : 'done'; right = s.mine && s.mine.status === 'awarded' ? 'You' : '✓ ' + shortName(s.assignee_name || ''); }
+  else if (s.mine && s.mine.status === 'asked') { cls = 'ask'; right = 'Picked you: answer'; }
+  else if (s.asked) { cls = 'wait'; right = 'Waiting to confirm'; }
+  else if (s.mine && s.mine.status === 'active') right = 'Your hand is up';
+  else if (S.can.admin && typeof s.hands === 'number') right = (s.start === '07:30' && s.end === '07:30' ? '' : s.start + '–' + s.end + ' · ') + s.hands + (s.hands === 1 ? ' hand' : ' hands');
+  return h('button', { class: 'sc-chip ' + cls + (big ? ' big' : ''), type: 'button', 'aria-label': 'Open shift, ' + shWhen(s) + ', ' + right, onclick: e => { e.stopPropagation(); shiftPanel(s); } },
+    h('b', { text: s.unit + (s.urgent && s.status === 'open' ? ' · Urgent' : '') }), h('span', { text: right }));
+}
+
+// One open shift, for anyone: raise a hand, pass, take the hand down, or answer a pick.
+function shiftPanel(s) {
+  const facts = shWhen(s) + (s.label ? ' · ' + s.label : '');
+  const body = h('div');
+  const st = s.mine ? s.mine.status : null;
+  const act = async (path, b, done) => {
+    const r = await api('POST', '/api/shift/v1/' + path, Object.assign({ shift_id: s.id }, b));
+    if (r.s !== 200) { toast(r.j.error || 'The app did not save this. Try again.'); return; }
+    toast(done); closePanel(); shRefreshBadge(); renderSchedule();
+  };
+  if (s.status === 'assigned') {
+    body.append(h('div', { class: 'f-sum' }, h('b', { text: st === 'awarded' ? 'This shift is yours.' : 'This shift is filled.' }), h('span', { text: st === 'awarded' ? 'An officer puts it in Aladtec.' : 'Thank you.' })));
+    return panel('Open shift', facts, body);
+  }
+  if (st === 'asked') {
+    body.append(h('div', { class: 'sc-q' }, h('div', { class: 'sc-qt', text: (s.mine.asked_by || 'An officer') + ' picked you for this shift.' }),
+      h('div', { class: 'f-g', text: SH_PORT[s.mine.portion] || shHours(s) }),
+      h('div', { class: 'sc-qb' }, h('button', { class: 'f-btn f-pri', type: 'button', text: "Yes, I'll take it", onclick: () => act('confirm', { answer: 'yes' }, 'The shift is yours.') }),
+        h('button', { class: 'f-btn f-sec', type: 'button', text: "I can't", onclick: () => act('confirm', { answer: 'no' }, 'Your answer is sent.') }))));
+    return panel('Open shift', facts, body);
+  }
+  if (st === 'active') {
+    body.append(h('div', { class: 'f-sum' }, h('b', { text: 'Your hand is up' + (s.halves ? ': ' + (SH_PORT[s.mine.portion] || '').toLowerCase() : '') + '.' }), h('span', { text: 'An officer picks one person. You get a notification if it is you.' })));
+    return panel('Open shift', facts, body, h('button', { class: 'f-btn f-sec', type: 'button', text: 'Take my hand down', onclick: () => act('withdraw', {}, 'Your hand is down.') }));
+  }
+  body.append(h('p', { class: 'f-g', text: 'Raise your hand if you can work it. An officer picks one person and asks that person to confirm.' }));
+  const btns = h('div', { class: 'sc-qb' });
+  if (s.halves) Object.entries(SH_PORT).forEach(([k, l]) => btns.append(h('button', { class: 'f-btn ' + (k === 'whole' ? 'f-pri' : 'f-sec'), type: 'button', text: l, onclick: () => act('hand', { portion: k }, 'Your hand is up.') })));
+  else btns.append(h('button', { class: 'f-btn f-pri', type: 'button', text: 'Raise my hand', onclick: () => act('hand', {}, 'Your hand is up.') }));
+  body.append(btns);
+  panel('Open shift', facts, body, h('button', { class: 'f-btn f-sec', type: 'button', text: st === 'passed' ? 'You passed' : 'Pass', disabled: st === 'passed' ? true : null, onclick: () => act('pass', {}, 'You passed on this shift.') }));
+}
+
+// Open shifts on the Day view: questions for me first, then the shifts still asking.
+async function openShiftsCard(m) {
+  const r = await api('GET', '/api/shift/v1/open'); if (r.s !== 200 || !S) return;
+  const L = r.j.shifts.filter(s => s.date >= todayStr());
+  // A tap on a notification button opens the app with ?answer=a1 or a2.
+  const id = shOpenId(), q = new URLSearchParams(location.search).get('answer');
+  if (id && /^a[12]$/.test(q || '')) {
+    history.replaceState(null, '', location.pathname + location.hash);
+    const s = L.find(x => x.id === id);
+    if (s && s.mine && s.mine.status === 'asked') {
+      const r2 = await api('POST', '/api/shift/v1/confirm', { shift_id: id, answer: q === 'a1' ? 'yes' : 'no', via: 'push' });
+      toast(r2.s === 200 ? (q === 'a1' ? 'The shift is yours.' : 'Your answer is sent.') : r2.j.error || 'The app did not save this.'); shRefreshBadge(); location.hash = '#/schedule'; return;
+    }
+    if (s && s.status === 'open' && q === 'a2') { const r2 = await api('POST', '/api/shift/v1/pass', { shift_id: id }); toast(r2.s === 200 ? 'You passed on this shift.' : r2.j.error || 'The app did not save this.'); location.hash = '#/schedule'; return; }
+    if (s && s.status === 'open' && q === 'a1' && !s.halves) { const r2 = await api('POST', '/api/shift/v1/hand', { shift_id: id }); toast(r2.s === 200 ? 'Your hand is up.' : r2.j.error || 'The app did not save this.'); location.hash = '#/schedule'; return; }
+  }
+  if (L.length) {
+    const c = h('section', { class: 'f-card sc-os' }, h('div', { class: 'f-ch' }, h('h2', { text: 'Open shifts' }), h('span', { class: 'f-note', text: 'Can you work one? Raise your hand.' })));
+    L.forEach(s => c.append(h('div', { class: 'sc-osr' }, h('div', { class: 'f-t' }, h('div', { class: 'f-n', text: shWhen(s) }), s.label ? h('div', { class: 'f-g', text: s.label }) : null), shiftChip(s))));
+    m.insertBefore(c, m.querySelector('.sc-cards'));
+  }
+  if (id) { const s = L.find(x => x.id === id); if (s) shiftPanel(s); else toast('This open shift is filled or no longer open.'); }
+}
+
+// Month: who is on each rig each day (from Aladtec), Engine 51 short days, and the open shifts.
+async function renderMonth() {
+  const m = $('f-main'); m.textContent = ''; m.append(h('p', { class: 'f-sub', text: 'Loading the month…' }));
+  const r = await api('GET', '/api/shift/v1/month' + (schedMonth ? '?month=' + schedMonth : ''));
+  if (current() !== 'schedule' || shMode() !== 'month' || !S) return;
+  m.textContent = '';
+  if (r.s !== 200) { page('Schedule', r.j.error || 'The app did not get the month. Try again.'); return; }
+  const M = r.j; schedMonth = M.month;
+  const mv = n => { const d = new Date(Date.UTC(+M.month.slice(0, 4), +M.month.slice(5, 7) - 1 + n, 1)); schedMonth = d.toISOString().slice(0, 7); renderMonth(); };
+  const title = new Date(M.month + '-15T12:00:00Z').toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  m.append(h('div', { class: 'sc-top' },
+    h('button', { class: 'sc-arw', type: 'button', 'aria-label': 'Month before', text: '‹', onclick: () => mv(-1) }),
+    h('h1', { class: 'sc-date', text: title }),
+    h('button', { class: 'sc-arw', type: 'button', 'aria-label': 'Month after', text: '›', onclick: () => mv(1) }),
+    schedSwitch('month'), h('span', { class: 'f-sp' }), schedAdminBtns()));
+  if (!M.schedule) m.append(h('p', { class: 'f-sub', text: 'The schedule from Aladtec is not available yet. Open shifts show below.' }));
+  const openDay = d => { schedDay = d; location.hash = '#/schedule'; };
+  const crew = d => {
+    const out = [];
+    if (d.units) ['E51', 'E52', 'E50'].forEach(u => { const ns = d.units[u]; if (!ns || !ns.length) return;
+      const ln = h('div', { class: 'sc-crew' }, h('b', { text: u }));
+      ns.forEach((x, i) => ln.append(i ? ', ' : '', x.you ? h('span', { class: 'me', text: 'You' }) : shortName(fullName(x.name))));
+      out.push(ln); });
+    return out;
+  };
+  const shortChip = d => d.short && !d.shifts.some(s => s.unit === 'E51' && s.status === 'open') ? h('div', { class: 'sc-chip short', 'aria-label': 'Engine 51 has ' + d.e51 + ' on, under 2' }, h('b', { text: 'E51 short' }), h('span', { text: d.e51 + ' on' })) : null;
+  if (innerWidth >= 760) {
+    const g = h('div', { class: 'sc-mgrid', role: 'grid', 'aria-label': title });
+    ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].forEach(w => g.append(h('div', { class: 'sc-mh', role: 'columnheader', text: w })));
+    const lead = new Date(M.days[0].date + 'T12:00:00Z').getUTCDay();
+    for (let i = 0; i < lead; i++) g.append(h('div', { class: 'sc-mc o' }));
+    M.days.forEach(d => g.append(h('div', { class: 'sc-mc' + (d.date === M.today ? ' t' : '') + (d.date < M.today ? ' p' : ''), role: 'gridcell' },
+      h('button', { class: 'sc-mn', type: 'button', 'aria-label': 'Open ' + mdy(d.date), text: String(+d.date.slice(8)) + (d.date === M.today ? ' Today' : ''), onclick: () => openDay(d.date) }),
+      crew(d), shortChip(d), d.shifts.map(s => shiftChip(s)))));
+    const tail = (7 - (lead + M.days.length) % 7) % 7; for (let i = 0; i < tail; i++) g.append(h('div', { class: 'sc-mc o' }));
+    m.append(g);
+  } else {
+    // A phone: a list by day, from today in this month (or the whole month when it is not this month).
+    const list = h('div', { class: 'sc-ag' });
+    M.days.filter(d => d.date >= M.today || M.month !== M.today.slice(0, 7)).forEach(d => {
+      const items = [crew(d), shortChip(d), d.shifts.map(s => shiftChip(s, true))].flat().filter(Boolean);
+      if (!items.length) return;
+      list.append(h('button', { class: 'sc-agd' + (d.date === M.today ? ' t' : ''), type: 'button', text: mdy(d.date) + (d.date === M.today ? ' · Today' : ''), onclick: () => openDay(d.date) }), ...items);
+    });
+    if (!list.childElementCount) list.append(h('div', { class: 'f-empty', text: 'Nothing for the rest of this month.' }));
+    m.append(list);
+  }
+  m.append(h('div', { class: 'sc-leg' }, [['open', 'Open, asking'], ['short', 'Engine 51 under 2 (from Aladtec, not posted)'], ['wait', 'Waiting for the person to confirm'], ['done', 'Filled'], ['mine', 'Yours']].map(([c, t]) => h('span', {}, h('i', { class: 'sc-chip ' + c }), t))));
+  m.append(h('p', { class: 'sc-note', text: 'Aladtec is the schedule of record.' }));
+  foot(m);
+}
+
+// Administrators: post an open shift.
+function postShiftPanel(pre) {
+  pre = pre || {};
+  const f = h('form', { onsubmit: e => e.preventDefault() });
+  const hours = select('hours', 'whole', [['whole', 'Whole shift, 07:30 to 07:30'], ['day', 'Day, 07:30 to 19:30'], ['night', 'Night, 19:30 to 07:30'], ['other', 'Other hours']]);
+  const st = h('input', { name: 'start', type: 'time', value: '07:30' }), en = h('input', { name: 'end', type: 'time', value: '07:30' });
+  const other = h('div', { class: 'sc-two', hidden: true }, field('Start', st), field('End', en));
+  const halves = h('label', { class: 'f-check' }, h('input', { type: 'checkbox', name: 'halves', checked: true }), 'People can take a half');
+  hours.addEventListener('change', () => { other.hidden = hours.value !== 'other'; halves.hidden = hours.value !== 'whole'; });
+  const err = h('div', { class: 'f-err', role: 'alert' });
+  f.append(field('Rig', select('unit', pre.unit || 'E51', [['E51', 'Engine 51'], ['E52', 'Engine 52'], ['E50', 'Engine 50']])),
+    field('Date', h('input', { name: 'date', type: 'date', value: pre.date || todayStr(), min: todayStr(), required: true })),
+    field('Hours', hours), other, halves,
+    field('Note (not required)', h('input', { name: 'label', maxlength: 80, autocomplete: 'off', placeholder: 'For example: covers a sick call' })),
+    field('Ask', select('ask', 'volunteer', [['volunteer', 'Volunteers'], ['probationary', 'Probationary'], ['career', 'Career'], ['all', 'Everyone'], ['officers', 'Officers'], ['', 'Nobody now (it shows in the app)']])),
+    h('label', { class: 'f-check' }, h('input', { type: 'checkbox', name: 'urgent' }), 'Urgent (the notification stays on the screen)'), err);
+  const send = h('button', { class: 'f-btn f-pri', type: 'button', text: 'Post the shift', onclick: async () => {
+    const v = Object.fromEntries(new FormData(f)); const H = { whole: ['07:30', '07:30'], day: ['07:30', '19:30'], night: ['19:30', '07:30'], other: [v.start, v.end] }[v.hours];
+    if (!v.date) { err.textContent = 'Choose the date.'; return; }
+    send.disabled = true;
+    const r = await api('POST', '/api/shift/v1/post', { id: shId(), unit: v.unit, date: v.date, start: H[0], end: H[1], halves: v.hours === 'whole' && !!v.halves, label: v.label || null, ask: v.ask || null, urgent: !!v.urgent });
+    send.disabled = false;
+    if (r.s !== 200) { err.textContent = r.j.error || 'The app did not post it. Try again.'; return; }
+    closePanel(); toast(r.j.n ? 'Posted. ' + r.j.n + (r.j.n === 1 ? ' person was' : ' people were') + ' asked, ' + r.j.reached + ' by notification.' : 'Posted.'); shRefreshBadge(); renderSchedule();
+  } });
+  panel('Post an open shift', 'Aladtec stays the schedule of record.', f, send);
+}
+
+// Administrators: everything that waits — hands to pick from, answers to wait for, and Aladtec to-do lines.
+async function renderShiftsAdmin() {
+  const m = page('Open shifts', 'Loading…');
+  if (!S.can.admin) { page('Open shifts', 'Only an administrator can see this page.'); return; }
+  const r = await api('GET', '/api/shift/v1/admin');
+  if (current() !== 'schedule' || shMode() !== 'shifts' || !S) return;
+  if (r.s !== 200) { page('Open shifts', r.j.error || 'The app did not get the open shifts. Try again.'); return; }
+  const L = r.j.shifts;
+  const p = page('Open shifts', 'Pick one person for each shift. That person must say yes. Then put it in Aladtec.', h('span', { class: 'sc-adm' },
+    h('button', { class: 'f-btn f-sec', type: 'button', text: 'Back to the schedule', onclick: () => { location.hash = '#/schedule'; } }),
+    h('button', { class: 'f-btn f-pri', type: 'button', text: 'Post an open shift', onclick: () => postShiftPanel() })));
+  const act = async (path, b, done) => { const x = await api('POST', '/api/shift/v1/' + path, b); if (x.s !== 200) { toast(x.j.error || 'The app did not save this. Try again.'); return false; } toast(done); shRefreshBadge(); renderShiftsAdmin(); return true; };
+  const todo = L.filter(s => s.status === 'assigned');
+  if (todo.length) {
+    const c = h('section', { class: 'f-card f-rev' }, h('div', { class: 'f-ch' }, h('h2', { text: 'To do in Aladtec' }), h('span', { class: 'f-note', text: 'Each line goes away when Aladtec shows the person on the rig' })));
+    todo.forEach(s => c.append(h('div', { class: 'f-row' }, h('div', { class: 'f-t' }, h('div', { class: 'f-n', text: s.assignee_name + ' · ' + s.unit_name + ' · ' + mdy(s.date) }),
+      h('div', { class: 'f-g', text: (s.halves ? SH_PORT[s.assignee_portion] || shHours(s) : shHours(s)) + ' · said yes ' + when(s.assigned_at) })),
+      h('button', { class: 'f-btn f-sec f-sm', type: 'button', text: 'Done', onclick: () => act('done', { shift_id: s.id }, 'Marked done.') }))));
+    p.append(c);
+  }
+  const open = L.filter(s => s.status === 'open');
+  if (!open.length && !todo.length) p.append(h('div', { class: 'f-card' }, h('div', { class: 'f-empty', text: 'No open shifts.' })));
+  open.forEach(s => {
+    const c = h('section', { class: 'f-card sc-adc' }, h('div', { class: 'f-ch' }, h('h2', { text: shWhen(s) }), h('span', { class: 'f-note', text: [s.urgent ? 'Urgent' : null, s.label].filter(Boolean).join(' · ') })));
+    const asked = s.offers.find(o => o.status === 'asked');
+    const hands = s.offers.filter(o => o.status === 'active' || o.status === 'asked');
+    if (asked) c.append(h('div', { class: 'f-row sc-askd' }, h('div', { class: 'f-t' }, h('div', { class: 'f-n', text: 'Waiting for ' + asked.name + ' to confirm' }), h('div', { class: 'f-g', text: 'Asked by ' + asked.asked_by + ' ' + when(asked.asked_at) })),
+      h('button', { class: 'f-btn f-sec f-sm', type: 'button', text: 'Take it back', onclick: () => act('takeback', { shift_id: s.id }, 'Taken back.') })));
+    if (!hands.length) c.append(h('div', { class: 'f-empty', text: 'No hands up yet.' }));
+    hands.filter(o => o.status === 'active').forEach(o => c.append(h('div', { class: 'f-row' + (o.working ? ' sc-busy' : '') }, h('div', { class: 'f-t' },
+      h('div', { class: 'f-n', text: o.name + (s.halves ? ' · ' + (SH_PORT[o.portion] || 'Whole shift') : '') }),
+      h('div', { class: 'f-g', text: o.working ? 'Already works that day: ' + o.working.join('; ') : 'Hand up ' + when(o.at) })),
+      h('button', { class: 'f-btn f-sm ' + (o.working ? 'f-sec' : 'f-pri'), type: 'button', text: o.working ? 'Ask anyway' : 'Pick', disabled: asked ? true : null,
+        onclick: () => act('pick', { shift_id: s.id, person_id: o.person_id }, o.name + ' is asked to confirm.') }))));
+    const other = s.offers.filter(o => !['active', 'asked'].includes(o.status));
+    if (other.length) c.append(h('div', { class: 'f-g sc-oth', text: other.map(o => o.name + ': ' + ({ passed: 'passed', withdrawn: 'took the hand down', declined: "can't" }[o.status] || o.status)).join(' · ') }));
+    c.append(h('div', { class: 'sc-adf' }, h('button', { class: 'f-btn f-del f-sm', type: 'button', text: 'Take it down', onclick: () => {
+      const why = h('input', { name: 'reason', maxlength: 200, autocomplete: 'off', placeholder: 'For example: covered by a trade' }), e2 = h('div', { class: 'f-err', role: 'alert' });
+      panel('Take down this open shift', shWhen(s), h('div', {}, h('p', { class: 'f-g', text: 'It is not deleted. It is kept with your reason. People with a hand up get a notification.' }), field('Why', why), e2),
+        h('button', { class: 'f-btn f-pri', type: 'button', text: 'Take it down', onclick: async () => { if (!why.value.trim()) { e2.textContent = 'Say why.'; return; } if (await act('remove', { shift_id: s.id, reason: why.value }, 'Taken down.')) closePanel(); } }));
+    } })));
+    p.append(c);
+  });
+  foot(p);
+}
 
 // ---------------------------------------------------------------- Aladtec names (administrators)
 async function renderAladtec() {
@@ -1624,7 +1871,7 @@ NCEMSSignIn.init({
   shared: true, sharedSetupBy: 'An administrator', sharedHelp: 'Ask the Training Officer to add you to the app. Then sign in one time on your own phone to choose your NCEMS PIN.',
   async onSignedIn(session) {
     const r = await api('GET', '/api/core/v1/me', null, session && session.token);
-    if (r.s === 200) { S = { me: r.j.me, can: r.j.can, shared: !!r.j.shared, waiting: r.j.waiting || 0, drillNotices: r.j.drillNotices || 0, msgUnanswered: r.j.msgUnanswered || 0, people: null, signins: null }; render(); return; }
+    if (r.s === 200) { S = { me: r.j.me, can: r.j.can, shared: !!r.j.shared, waiting: r.j.waiting || 0, drillNotices: r.j.drillNotices || 0, msgUnanswered: r.j.msgUnanswered || 0, shifts: r.j.shifts || { confirm: 0, admin: 0 }, people: null, signins: null }; render(); return; }
     if (r.s === 403 && r.j.pending) return { pending: true, title: 'Almost there', text: 'An officer needs to approve you. Ask the Training Officer.' };
     if (r.s === 401 && r.j.code === 'microsoft-needed') return { microsoft: true, text: 'Sign in with Microsoft again.' };
     return { pending: true, title: 'Something went wrong', text: r.j.error || 'The app cannot reach the server. Try again.' };

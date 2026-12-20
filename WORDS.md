@@ -37,3 +37,11 @@ Add a term here before you use it on a screen.
 | unexcused absence | The person was not at the drill night and did not arrange it before. |
 | unlock | To enter the PIN to use the app again. |
 | void | To mark a record as not correct, with a reason. The record stays in the app. |
+| hand up | A person says they can work an open shift. An officer picks one person. |
+| open shift | A shift an officer posts in the app because it needs a person. Aladtec stays the schedule of record. |
+| pass | A person says they cannot work an open shift. |
+| pick | An officer chooses one person with a hand up. That person must say yes. |
+| take down | An officer closes an open shift that is not needed. It is kept, with the reason. |
+| to do in Aladtec | A filled open shift that an officer must enter in Aladtec. The line goes away when Aladtec shows the person on the rig, or when an officer taps Done. |
+| half | The day half (07:30 to 19:30) or the night half (19:30 to 07:30) of a whole shift. |
+| Month | The Schedule view that shows each day of a month: who works on each rig, and the open shifts. |
