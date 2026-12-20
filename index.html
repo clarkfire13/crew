@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f3f3f1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://fd13-api.d-langdon.workers.dev https://ncems-id.d-langdon.workers.dev https://login.microsoftonline.com; frame-src https://login.microsoftonline.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://fd13-api.d-langdon.workers.dev https://ncems-id.d-langdon.workers.dev https://login.microsoftonline.com; frame-src https://login.microsoftonline.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>Fire District 13 Crew</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
@@ -168,8 +168,40 @@ button.tb-row:hover{background:var(--ground)}.tb-row:focus-visible{outline:2px s
 .sc-wd.t .sc-wh{background:var(--amber-bg);color:var(--amber)}
 .sc-wr{display:grid;grid-template-columns:34px minmax(0,1fr);overflow-wrap:anywhere;gap:6px;padding:7px 10px;border-bottom:1px solid var(--border);font-size:14px;min-height:56px}
 .sc-wr:last-child{border-bottom:0}.sc-wr .u{font-weight:700;font-size:13px}.sc-wr .q{color:var(--muted)}
+.sc-help{margin:6px 0 4px}
 .sc-note{color:var(--muted);font-size:14px;margin-top:14px}
+.mg-more{display:none}
+.mg-urg{background:var(--red-bg);color:var(--red);font-weight:600;font-size:13px;padding:2px 9px;border-radius:999px}
+.mg-q{color:var(--muted)}.mg-mine{color:var(--green);font-weight:600}
+.mg-cnt{display:flex;gap:14px;font-size:14px;margin-top:6px;flex-wrap:wrap;align-items:center}.mg-cnt b{font-family:var(--mono);font-weight:500}
+.mg-bar{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--grey);margin-top:8px;max-width:420px}.mg-bar i{display:block;height:100%}
+.mg-row{display:grid;grid-template-columns:1fr auto;gap:16px;align-items:start;padding:14px 20px;border-top:1px solid var(--border)}
+.mg-t{font-size:16px;font-weight:500;line-height:1.4;overflow-wrap:anywhere}.mg-m{font-size:13px;color:var(--muted);margin-bottom:4px}
+.mg-qc{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:14px}
+.mg-qc.urg{background:var(--red-bg);border-color:var(--red)}.mg-qc .h{font-weight:700;font-size:14px;color:var(--muted)}.mg-qc.urg .h{color:var(--red)}
+.mg-qc .t{font-size:18px;font-weight:500;margin:8px 0 12px;overflow-wrap:anywhere}
+.qb{display:grid;grid-template-columns:1fr 1fr;gap:10px}.qb button{min-height:52px;border-radius:999px;border:0;font:600 17px var(--body);cursor:pointer;padding:6px 12px}
+.qb .y{background:var(--green);color:#fff}.qb .n{background:var(--raised);color:var(--ink)}
+.mg-ptext{font-size:18px;font-weight:500;margin:4px 0 14px;overflow-wrap:anywhere}
+.f-blk{font-weight:600;font-size:14px;margin:16px 0 6px}
+.mg-to{display:flex;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--border)}
+.mg-ans{font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--grey);color:var(--muted);white-space:nowrap}.mg-ans.y{background:var(--green-bg);color:var(--green)}.mg-ans.n{background:var(--amber-bg);color:var(--amber)}
+.mg-seg{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 8px}.mg-seg button{border:1px solid var(--border);background:var(--surface);border-radius:999px;padding:8px 14px;font:inherit;color:var(--ink);cursor:pointer}
+.mg-seg button[aria-pressed=true]{background:var(--ink);color:var(--ground);border-color:var(--ink)}
+.mg-pick{max-height:220px;overflow:auto;border:1px solid var(--border);border-radius:8px;padding:6px 10px;margin:6px 0}.mg-pp{display:block;padding:5px 0}
+.mg-len{text-align:right;margin-top:-6px}
+.mg-tog{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-top:10px;background:var(--surface);color:var(--ink);font:inherit;cursor:pointer}
+.mg-tog .sw{width:40px;height:24px;border-radius:12px;background:var(--grey);position:relative;flex:none;margin-top:2px}.mg-tog .sw::after{content:'';position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:9px;background:#fff;transition:left .15s}
+.mg-tog[aria-pressed=true] .sw{background:var(--green)}.mg-tog[aria-pressed=true] .sw::after{left:19px}.mg-tog.red[aria-pressed=true]{border-color:var(--red);background:var(--red-bg)}.mg-tog.red[aria-pressed=true] .sw{background:var(--red)}
+.mg-tog small{display:block;color:var(--muted);font-size:13px}
+.mg-two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}.mg-two input{width:100%;border:1px solid var(--border);border-radius:8px;padding:9px 12px;font:inherit;background:var(--surface);color:var(--ink)}
+.mg-nt{background:#1f2329;color:#fff;border-radius:14px;padding:12px 14px;font-size:14px;overflow-wrap:anywhere}.mg-nt b{display:block}.mg-nt .ab{display:flex;gap:8px;margin-top:10px}.mg-nt .ab:empty{display:none}.mg-nt .ab span{flex:1;text-align:center;background:#3a3f47;border-radius:8px;padding:7px}
+.f-btn.mg-red{background:var(--red);border-color:var(--red);color:#fff}
+.mg-push-off{border-left-color:var(--amber-fill)}
+.f-said{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;margin-left:6px}.f-said.yes{background:var(--green-bg);color:var(--green)}.f-said.no{background:var(--grey);color:var(--muted)}
 @media (max-width:759px){
+  .mg-more{display:block}.mg-row{padding:14px 16px}
+
   .sc-cards{grid-template-columns:minmax(0,1fr)}.sc-src{margin-left:0;width:100%}.sc-date{font-size:26px}
 
   .tb-big{grid-template-columns:1fr;gap:12px}.tb-pct{font-size:60px}.tb-pl{display:none}
@@ -206,7 +238,7 @@ button.tb-row:hover{background:var(--ground)}.tb-row:focus-visible{outline:2px s
 'use strict';
 // Fire District 13 Crew — the page. Every permission is checked by the Worker (fd13-api). This page only hides buttons.
 // Rules: CLAUDE.md. Words: WORDS.md. Nothing about a person is kept on the device: records live in memory only.
-const VERSION = '0.5.1';
+const VERSION = '0.6.0';
 const API = 'https://fd13-api.d-langdon.workers.dev';
 const CLIENT_ID = '3651d91e-ea1b-4f3e-9c26-21b822d27ddf';
 
@@ -224,6 +256,7 @@ function h(tag, attrs, ...kids) {
 const $ = id => document.getElementById(id);
 const svg = d => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); s.innerHTML = d; return s; };   // fixed icon markup only, never data
 const ICON = {
+  messages: '<path d="M4 5h16v11H9l-5 4z"/>',
   schedule: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
   drills: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
   taskbook: '<path d="M5 4.5h10a3 3 0 0 1 3 3V20H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h10"/>',
@@ -281,17 +314,18 @@ let S = null;   // { me, can, waiting, people, signins }
 function clearAll() {
   S = null; closePanel();
   $('f-main').textContent = ''; $('f-rail').textContent = ''; $('f-bar').textContent = '';
-  $('f-app').hidden = true; $('f-bar').hidden = true; $('f-rail').hidden = false; chart = null; tbList = null; tbBook = null; tbOpen = null; schedDay = null;
+  $('f-app').hidden = true; $('f-bar').hidden = true; $('f-rail').hidden = false; chart = null; tbList = null; tbBook = null; tbOpen = null; schedDay = null; msgList = null;
 }
 
 // ---------------------------------------------------------------- the frame
 const SECTIONS = [
   { key: 'schedule', label: 'Schedule', icon: 'schedule' },
+  { key: 'messages', label: 'Messages', icon: 'messages', count: () => S.msgUnanswered || 0 },
   { key: 'drills', label: 'Drills', icon: 'drills', count: () => S.drillNotices || 0 },
   { key: 'taskbook', label: 'Task book', icon: 'taskbook' },
   { key: 'people', label: 'People', icon: 'people', show: () => S.can.officer, count: () => S.can.admin ? S.waiting : 0 }
 ];
-function current() { const k = (location.hash.match(/^#\/([a-z]+)/) || [])[1]; return ['schedule', 'drills', 'taskbook', 'people', 'settings'].includes(k) ? k : 'schedule'; }
+function current() { const k = (location.hash.match(/^#\/([a-z]+)/) || [])[1]; return ['schedule', 'messages', 'drills', 'taskbook', 'people', 'settings'].includes(k) ? k : 'schedule'; }
 function navItem(sec, here) {
   const n = sec.count ? sec.count() : 0;
   return h('a', { class: 'f-ri', href: '#/' + sec.key, 'aria-current': here === sec.key ? 'page' : null },
@@ -308,7 +342,7 @@ function drawFrame() {
     h('div', { class: 'f-ini', title: S.me.display_name, text: initials(S.me.display_name) }),
     h('div', { class: 'f-ver', text: 'v' + VERSION }));
   const bar = $('f-bar'); bar.textContent = '';
-  vis.forEach(s => bar.append(navItem(s, here)));
+  vis.slice(0, 4).forEach(s => bar.append(navItem(s, here)));   // a phone shows 4 sections and More; the rest are on the More page
   bar.append(navItem({ key: 'settings', label: 'More', icon: 'more' }, here));
   $('f-app').hidden = false; $('f-bar').hidden = false;
 }
@@ -330,6 +364,7 @@ function render() {
   if (k === 'settings') return renderSettings();
   if (k === 'taskbook') return renderTaskbook();
   if (k === 'schedule') return renderSchedule();
+  if (k === 'messages') return renderMessages();
   renderDrills();
 }
 window.addEventListener('hashchange', render);
@@ -387,7 +422,10 @@ async function renderChart() {
   const sw = h('div', { class: 'f-sw', role: 'group', 'aria-label': 'View' }, ...[['chart', 'Chart'], ['schedule', 'Schedule']].map(([k, l]) => h('button', { type: 'button', 'aria-pressed': String(drillView === k), onclick: () => { drillView = k; drawChart(); }, text: l })));
   const takeBtn = c.takeAttendance ? h('button', { class: 'f-btn f-pri', type: 'button', text: 'Take attendance', onclick: () => tonight ? renderRoll(tonight.id) : (c.drillsAll ? pickNight() : toast('Tonight is not a drill night.')) }) : null;
   const m = $('f-main'); m.textContent = '';
-  m.append(h('div', { class: 'f-top' }, h('h1', { class: 'f-h1', text: 'Drill attendance' }), sw, h('div', { class: 'f-sp' }), takeBtn));
+  // Administrators: ask the volunteers who is coming tonight or tomorrow night (the answers show on the roll call).
+  const tomorrowS = d.sessions.find(x => x.date === addDays(d.today, 1) && x.status !== 'cancelled');
+  const askBtn = c.admin && (tonight || tomorrowS) ? h('button', { class: 'f-btn f-sec', type: 'button', text: tonight ? 'Ask who is coming tonight' : 'Ask who is coming tomorrow', onclick: () => composePanel(tonight ? 'drill_tonight' : 'drill_tomorrow') }) : null;
+  m.append(h('div', { class: 'f-top' }, h('h1', { class: 'f-h1', text: 'Drill attendance' }), sw, h('div', { class: 'f-sp' }), askBtn, takeBtn));
   m.append(h('p', { class: 'f-sub', text: '2027 · Wednesdays, 18:30 to 21:00 · ' + (d.scope === 'shift' ? 'Volunteers on shift ' + (S.me.shift || '') : 'Volunteer firefighters') + (tonight ? ' · Tonight is a drill night' : '') }));
   m.append(h('div', { id: 'f-drill-body' })); foot(m); drawChart();
 }
@@ -532,12 +570,229 @@ async function renderRoll(sessionId, sharedScreen) {
       panel('Excuse ' + p.display_name, 'Wednesday ' + md(s.date), h('div', {}, field('Reason for the excused absence', why), err),
         [h('button', { class: 'f-btn f-pri', type: 'button', text: 'Save', onclick: () => { if (!why.value.trim()) { err.textContent = 'Enter the reason.'; return; } closePanel(); send(why.value); } })]); } }));
     const note = h('div', { class: 'f-g f-err-soft' });
-    row.append(h('div', { class: 'f-av', style: 'background:' + tint(p.person_id), text: initials(p.display_name) }), h('div', { class: 'f-t' }, h('div', { class: 'f-n', text: p.display_name }), note), h('div', { class: 'f-act' }, sw));
+    row.append(h('div', { class: 'f-av', style: 'background:' + tint(p.person_id), text: initials(p.display_name) }), h('div', { class: 'f-t' }, h('div', { class: 'f-n' }, p.display_name, p.said ? h('span', { class: 'f-said ' + p.said, text: p.said === 'yes' ? 'Said yes' : 'Said no' }) : null), note), h('div', { class: 'f-act' }, sw));
     paint(); card.append(row);
   }
   m.append(card); count(); if (!sharedScreen) foot(m);
 }
 function doneBtn() { return h('button', { class: 'f-btn f-pri', type: 'button', text: 'Done', onclick: () => NCEMSSignIn.lock() }); }
+
+// ---------------------------------------------------------------- Messages (announcements with one-tap answers)
+let msgList = null;
+const msgId = () => { const b = new Uint8Array(12); crypto.getRandomValues(b); return 'm_' + Array.from(b, x => 'abcdefghijkmnpqrstuvwxyz23456789'[x % 32]).join(''); };
+const msgOpenId = () => (location.hash.match(/^#\/messages\/(m_[a-z0-9]+)/) || [])[1] || null;
+const msgWhen = iso => { const d = new Date(iso), t = d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Los_Angeles' });
+  const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(d); return (day === todayStr() ? 'Today ' : mdy(day) + ' ') + t; };
+
+async function renderMessages() {
+  const m = page('Messages', 'Loading…');
+  const r = await api('GET', '/api/msg/v1/list');
+  if (current() !== 'messages' || !S) return;
+  if (r.s !== 200) { page('Messages', r.j.error || 'The app did not get the messages. Try again.'); return; }
+  msgList = r.j;
+  // A tap on a notification's answer button opens the app with ?answer=a1 or a2.
+  const q = new URLSearchParams(location.search), id = msgOpenId();
+  if (id && /^a[12]$/.test(q.get('answer') || '')) {
+    const ans = q.get('answer') === 'a1' ? 1 : 2; history.replaceState(null, '', location.pathname + location.hash);
+    const x = msgList.msgs.find(z => z.id === id);
+    if (x && x.mine && x.ask) { await msgAnswer(x, ans, 'push'); return; }
+  }
+  drawMessages();
+}
+
+function drawMessages() {
+  const L = msgList, admin = L.canSend;
+  const m = page('Messages', admin ? 'Messages show here for 30 days. They are kept, never deleted.' : null,
+    admin ? h('button', { class: 'f-btn f-pri', type: 'button', text: 'Write a message', onclick: () => composePanel() }) : null);
+  // Questions waiting for my answer: big, at the top.
+  const waiting = L.msgs.filter(x => x.ask && x.mine && !x.mine.answer);
+  waiting.forEach(x => m.append(questionCard(x)));
+  const card = h('div', { class: 'f-card' }, h('div', { class: 'f-ch' }, h('h2', { text: admin ? 'Sent' : 'Messages to you' }), admin ? h('span', { class: 'f-note', text: 'Only administrators can send' }) : null));
+  const rest = L.msgs.filter(x => !waiting.includes(x));
+  if (!rest.length) card.append(h('div', { class: 'f-empty', text: waiting.length ? 'No other messages in the last 30 days.' : 'No messages in the last 30 days.' }));
+  rest.forEach(x => card.append(msgRow(x)));
+  m.append(card);
+  m.append(pushCard());
+  if (admin) m.append(h('div', { class: 'f-card' }, h('div', { class: 'f-row', style: 'border-top:0' },
+    h('div', { class: 'f-t' }, h('div', { class: 'f-n', text: 'The full archive' }), h('div', { class: 'f-g', text: 'Every message ever sent, with each answer, as a plain text file. The file leaves the app: keep it safe. Each download is recorded.' })),
+    h('button', { class: 'f-btn f-sec f-sm', type: 'button', text: 'Download', onclick: msgArchive }))));
+  foot(m);
+  const id = msgOpenId(); if (id) { const x = L.msgs.find(z => z.id === id); if (x) msgPanel(x); }
+}
+
+function questionCard(x) {
+  return h('div', { class: 'mg-qc' + (x.urgent ? ' urg' : '') },
+    h('div', { class: 'h', text: (x.urgent ? '🚨 URGENT · ' : '') + x.by + ' · ' + msgWhen(x.at) }),
+    h('div', { class: 't', text: x.text }),
+    h('div', { class: 'qb' }, h('button', { class: 'y', type: 'button', text: x.a1, onclick: () => msgAnswer(x, 1, 'app') }), h('button', { class: 'n', type: 'button', text: x.a2, onclick: () => msgAnswer(x, 2, 'app') })));
+}
+
+function msgRow(x) {
+  const admin = msgList.canSend;
+  const meta = msgWhen(x.at) + ' · ' + x.by + (admin ? ' to ' + x.target_label + ' (' + x.counts.n + ')' : '');
+  const body = h('div', {}, h('div', { class: 'mg-m', text: meta }), h('div', { class: 'mg-t' }, x.urgent ? h('span', { class: 'mg-urg', text: 'Urgent' }) : null, x.urgent ? ' ' : '', x.text));
+  if (admin && x.ask) {
+    const c = x.counts;
+    body.append(h('div', { class: 'mg-cnt' }, h('span', {}, x.a1 + ' ', h('b', { text: String(c.a1) })), h('span', {}, x.a2 + ' ', h('b', { text: String(c.a2) })), h('span', { class: 'mg-q' }, 'No answer ', h('b', { text: String(c.none) })), h('span', { class: 'mg-q', text: '· notifications reached ' + c.reached + ' of ' + c.n })),
+      h('div', { class: 'mg-bar', role: 'img', 'aria-label': c.a1 + ' ' + x.a1 + ', ' + c.a2 + ' ' + x.a2 + ', ' + c.none + ' no answer' }, h('i', { style: 'flex:' + c.a1 + ';background:var(--green)' }), h('i', { style: 'flex:' + c.a2 + ';background:var(--amber-fill)' }), h('i', { style: 'flex:' + c.none })));
+  } else if (admin) body.append(h('div', { class: 'mg-cnt mg-q', text: 'Sent to ' + x.counts.n + ' · notifications reached ' + x.counts.reached + ' of ' + x.counts.n }));
+  else if (x.ask && x.mine && x.mine.answer) body.append(h('div', { class: 'mg-cnt mg-mine' }, 'You answered ' + (x.mine.answer === 1 ? x.a1 : x.a2) + ' · ' + msgWhen(x.mine.at) + ' · ', h('button', { class: 'f-btn f-txt f-sm', type: 'button', text: 'Change', onclick: () => msgPanel(x) })));
+  return h('div', { class: 'mg-row' }, body, admin ? h('button', { class: 'f-btn f-sec f-sm', type: 'button', text: 'Open', onclick: () => msgPanel(x) }) : null);
+}
+
+async function msgAnswer(x, ans, via) {
+  if (busy) return; busy = true;
+  const r = await api('POST', '/api/msg/v1/msg/' + x.id + '/answer', { answer: ans, via }); busy = false;
+  if (r.s !== 200) { toast(r.j.error || 'The app did not save your answer. Try again.'); return; }
+  closePanel(); toast('You answered ' + (ans === 1 ? x.a1 : x.a2) + '.');
+  if (S.msgUnanswered) S.msgUnanswered = Math.max(0, S.msgUnanswered - (x.mine && !x.mine.answer ? 1 : 0));
+  if (location.hash.startsWith('#/messages/')) history.replaceState(null, '', location.pathname + '#/messages');
+  drawFrame(); renderMessages();
+}
+
+function msgPanel(x) {
+  const admin = msgList.canSend;
+  const body = h('div', {}, h('p', { class: 'mg-ptext', text: x.text }));
+  if (x.ask && x.mine) {
+    body.append(h('div', { class: 'f-blk', text: x.mine.answer ? 'Your answer: ' + (x.mine.answer === 1 ? x.a1 : x.a2) + '. You can change it. The first answer stays in the record.' : 'Your answer' }),
+      h('div', { class: 'qb' }, h('button', { class: 'y', type: 'button', text: x.a1, onclick: () => msgAnswer(x, 1, 'app') }), h('button', { class: 'n', type: 'button', text: x.a2, onclick: () => msgAnswer(x, 2, 'app') })));
+  }
+  if (admin && x.to) {
+    const PUSH = { sent: 'Notification reached the phone', failed: 'Notification did not reach the phone', off: 'Notifications are off' };
+    const sorted = x.to.slice().sort((a, b) => (a.answer || 9) - (b.answer || 9));
+    body.append(h('div', { class: 'f-blk', text: x.ask ? 'Answers' : 'Sent to' }));
+    sorted.forEach(t => body.append(h('div', { class: 'mg-to' }, h('div', { class: 'f-t' }, h('div', { class: 'f-n', text: t.name }), h('div', { class: 'f-g', text: PUSH[t.push] })),
+      x.ask ? h('span', { class: 'mg-ans ' + (t.answer === 1 ? 'y' : t.answer === 2 ? 'n' : ''), text: t.answer ? (t.answer === 1 ? x.a1 : x.a2) + ' · ' + msgWhen(t.at) + (t.via === 'push' ? ' · from the notification' : '') : 'No answer' }) : null)));
+  }
+  const acts = [];
+  if (admin && x.ask && x.counts.none) acts.push(h('button', { class: 'f-btn f-pri', type: 'button', disabled: x.can_nudge ? null : true, text: x.can_nudge ? 'Ask again (' + x.counts.none + ' with no answer)' : 'Asked again a few minutes ago', onclick: async () => {
+    if (busy) return; busy = true; const r = await api('POST', '/api/msg/v1/msg/' + x.id + '/nudge'); busy = false;
+    if (r.s === 200) { closePanel(); toast('Sent again to ' + r.j.n + (r.j.n === 1 ? ' person.' : ' people.')); renderMessages(); } else toast(r.j.error || 'The app did not send this. Try again.'); } }));
+  panel((x.urgent ? '🚨 Urgent · ' : '') + 'From ' + x.by, msgWhen(x.at) + (admin ? ' · to ' + x.target_label : ''), body, acts);
+  const c = () => { if (location.hash.startsWith('#/messages/')) history.replaceState(null, '', location.pathname + '#/messages'); };
+  const sc = document.querySelector('.f-scrim'); if (sc) sc.addEventListener('click', c);
+}
+
+// ---- writing a message (administrators)
+const MSG_STARTS = {
+  drill_tonight: { label: 'Drill tonight', text: () => 'Drill tonight at 18:30' + (msgDrillTopic('today') ? ': ' + msgDrillTopic('today') : '') + '. Are you coming?', to: 'volunteer', ask: true, a1: 'Coming', a2: 'Not tonight', kind: 'drill' },
+  drill_tomorrow: { label: 'Drill tomorrow night', text: () => 'Drill tomorrow night at 18:30' + (msgDrillTopic('tomorrow') ? ': ' + msgDrillTopic('tomorrow') : '') + '. Are you coming?', to: 'volunteer', ask: true, a1: 'Coming', a2: 'Not this time', kind: 'drill' },
+  help: { label: 'Need help on Engine 51', text: () => 'Engine 51 needs one more person ' + (schedDay && schedDay !== todayStr() ? mdy(schedDay) : 'today') + '. Can you work?', to: 'all', ask: true, a1: 'I can work', a2: 'Not this time', kind: 'help' },
+  note: { label: 'Announcement', text: () => '', to: 'all', ask: false, kind: 'general' }
+};
+let msgDrillCache = null;
+function msgDrillTopic(which) { const s = msgDrillCache && msgDrillCache[which]; return s && s.topic ? s.topic : ''; }
+
+async function composePanel(start) {
+  const pr = await api('GET', '/api/msg/v1/people');
+  if (pr.s !== 200) { toast(pr.j.error || 'The app did not get the people list. Try again.'); return; }
+  // The drill nights, for the drill quick starts and the roll call link.
+  const ds = await api('GET', '/api/drills/v1/sessions');
+  const T = (ds.s === 200 && ds.j.today) || todayStr(), TM = addDays(T, 1);   // the server's date (Pacific), not the device clock
+  msgDrillCache = ds.s === 200 ? { today: (ds.j.sessions || []).find(s => s.date === T && s.status !== 'cancelled'), tomorrow: (ds.j.sessions || []).find(s => s.date === TM && s.status !== 'cancelled') } : {};
+  const people = pr.j.people;
+  const st = { to: 'all', ask: false, urgent: false, picked: new Set(), kind: 'general', ref: null };
+  const text = h('textarea', { name: 'text', rows: 3, maxlength: 160 });
+  const n160 = h('div', { class: 'f-note mg-len' });
+  const a1 = h('input', { name: 'a1', maxlength: 20, value: 'Yes', autocomplete: 'off' }), a2 = h('input', { name: 'a2', maxlength: 20, value: 'No', autocomplete: 'off' });
+  const err = h('div', { class: 'f-err', role: 'alert' });
+  const segTo = h('div', { class: 'mg-seg', role: 'group', 'aria-label': 'To' });
+  const count = h('div', { class: 'f-note' });
+  const pickBox = h('div', { class: 'mg-pick' });
+  const askBox = h('div', { class: 'mg-two' }, a1, a2);
+  const askTog = h('button', { class: 'mg-tog', type: 'button', 'aria-pressed': 'false', onclick: () => { st.ask = !st.ask; paint(); } }, h('span', { class: 'sw' }), h('span', {}, h('b', { text: 'Ask a question' }), h('small', { text: 'People answer with one tap. You see each answer.' })));
+  const urgTog = h('button', { class: 'mg-tog red', type: 'button', 'aria-pressed': 'false', onclick: () => { st.urgent = !st.urgent; paint(); } }, h('span', { class: 'sw' }), h('span', {}, h('b', { text: 'Urgent: need answers now' }), h('small', { text: 'The notification starts with URGENT and goes out at high priority.' })));
+  const prevT = h('b'), prevB = h('span'), prevA = h('div', { class: 'ab' });
+  const preview = h('div', { class: 'mg-nt' }, prevT, prevB, prevA);
+  const sendBtn = h('button', { class: 'f-btn f-pri', type: 'button', onclick: go });
+  const starts = h('div', { class: 'mg-seg' }, Object.entries(MSG_STARTS).map(([k, s]) => h('button', { type: 'button', 'aria-pressed': 'false', text: s.label, onclick: e => useStart(k, e.currentTarget) })));
+  const who = () => people.filter(p => st.to === 'pick' ? st.picked.has(p.person_id) : p.active && p.groups[st.to]);
+  Object.entries(pr.j.targets).forEach(([k, l]) => segTo.append(h('button', { type: 'button', 'data-k': k, text: k === 'pick' ? 'Choose names' : l, onclick: () => { st.to = k; paint(); } })));
+  people.forEach(p => pickBox.append(h('label', { class: 'mg-pp' }, h('input', { type: 'checkbox', value: p.person_id, onchange: e => { e.target.checked ? st.picked.add(p.person_id) : st.picked.delete(p.person_id); paint(); } }), ' ' + p.name + (p.on ? '' : ' (notifications off)'))));
+  function useStart(k, btn) {
+    const s = MSG_STARTS[k]; starts.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+    st.to = s.to; st.ask = s.ask; st.kind = s.kind; text.value = s.text();
+    st.ref = s.kind === 'drill' ? ((k === 'drill_tonight' ? msgDrillCache.today : msgDrillCache.tomorrow) || {}).id || null : null;
+    if (s.ask) { a1.value = s.a1; a2.value = s.a2; } paint(); text.focus();
+  }
+  function paint() {
+    segTo.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === st.to)));
+    pickBox.hidden = st.to !== 'pick';
+    const w = who(); count.textContent = w.length + (w.length === 1 ? ' person' : ' people') + ' · ' + w.filter(p => p.on).length + ' have notifications on';
+    askTog.setAttribute('aria-pressed', String(st.ask)); askBox.hidden = !st.ask; urgTog.setAttribute('aria-pressed', String(st.urgent));
+    n160.textContent = text.value.length + ' of 160';
+    prevT.textContent = (st.urgent ? '🚨 URGENT · ' : '') + 'From ' + S.me.display_name; prevB.textContent = text.value || 'Your message';
+    prevA.textContent = ''; if (st.ask) prevA.append(h('span', { text: a1.value || 'Yes' }), h('span', { text: a2.value || 'No' }));
+    sendBtn.textContent = 'Send to ' + w.length + (w.length === 1 ? ' person' : ' people'); sendBtn.classList.toggle('mg-red', st.urgent); sendBtn.disabled = !w.length || !text.value.trim();
+  }
+  text.addEventListener('input', paint); a1.addEventListener('input', paint); a2.addEventListener('input', paint);
+  async function go() {
+    if (busy) return; const w = who(); if (!w.length || !text.value.trim()) return;
+    if (st.urgent && !confirm('Send an URGENT message to ' + w.length + (w.length === 1 ? ' person' : ' people') + '?')) return;
+    busy = true; sendBtn.disabled = true;
+    const r = await api('POST', '/api/msg/v1/send', { id: msgId(), to: st.to, people: st.to === 'pick' ? [...st.picked] : undefined, text: text.value, ask: st.ask, a1: a1.value, a2: a2.value, urgent: st.urgent, kind: st.kind, ref: st.ref || undefined });
+    busy = false; sendBtn.disabled = false;
+    if (r.s === 200) { closePanel(); toast('Sent to ' + r.j.n + (r.j.n === 1 ? ' person' : ' people') + '. Notifications reached ' + r.j.reached + '.'); if (current() === 'messages') renderMessages(); else location.hash = '#/messages'; }
+    else err.textContent = r.j.error || 'The app did not send this. Try again.';
+  }
+  panel('Write a message', 'From ' + S.me.display_name,
+    h('div', {}, h('div', { class: 'f-blk', text: 'Start from' }), starts, h('div', { class: 'f-blk', text: 'To' }), segTo, count, pickBox,
+      field('Message', text), n160, askTog, askBox, urgTog, h('div', { class: 'f-blk', text: 'The notification will look like this' }), preview, err),
+    [sendBtn]);
+  if (start) useStart(start, starts.querySelectorAll('button')[Object.keys(MSG_STARTS).indexOf(start)]); else paint();
+}
+
+async function msgArchive() {
+  if (busy) return; busy = true;
+  let after = null, text = '', pages = 0;
+  try {
+    do { const r = await api('GET', '/api/msg/v1/archive' + (after ? '?after=' + encodeURIComponent(after) : ''));
+      if (r.s !== 200) { toast(r.j.error || 'The download did not finish. Try again.'); return; }
+      text += r.j.text; after = r.j.next; pages++; } while (after && pages < 200);
+    const a = h('a', { href: URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' })), download: 'FD13-messages-archive-' + todayStr() + '.txt' });
+    document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  } finally { busy = false; }
+}
+
+// ---- notifications on this phone
+function pushSupported() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
+function pushCard() {
+  const card = h('div', { class: 'f-card f-rev mg-push' });
+  const row = h('div', { class: 'f-row', style: 'border-top:0' }); card.append(row);
+  if (!msgList.pushReady) { row.append(h('div', { class: 'f-t' }, h('div', { class: 'f-n', text: 'Notifications are not set up yet' }), h('div', { class: 'f-g', text: 'Messages still show here. An administrator turns notifications on in Cloudflare.' }))); return card; }
+  if (!pushSupported()) {
+    const ios = /iPhone|iPad/.test(navigator.userAgent);
+    row.append(h('div', { class: 'f-t' }, h('div', { class: 'f-n', text: 'This browser cannot get notifications' }), h('div', { class: 'f-g', text: ios ? 'On an iPhone, add the app to the Home Screen first (Share, then Add to Home Screen). Then open it from the Home Screen.' : 'Use Chrome, Edge, Firefox or Safari.' }))); return card;
+  }
+  if (Notification.permission === 'denied') { row.append(h('div', { class: 'f-t' }, h('div', { class: 'f-n', text: 'Notifications are blocked' }), h('div', { class: 'f-g', text: 'Allow notifications for this app in the phone or browser settings.' }))); return card; }
+  const on = Notification.permission === 'granted' && msgList.myDevices > 0;
+  row.append(h('div', { class: 'f-t' }, h('div', { class: 'f-n', text: on ? 'Notifications are on' : 'Turn on notifications' }), h('div', { class: 'f-g', text: on ? 'Messages and urgent asks come to your devices.' : 'So you get messages and urgent asks on this device.' })),
+    on ? h('button', { class: 'f-btn f-sec f-sm', type: 'button', text: 'Send a test', onclick: async () => { const r = await api('POST', '/api/msg/v1/push/test'); toast(r.s === 200 ? (r.j.reached ? 'Test sent. It should show in a few seconds.' : 'The test did not reach a device. Turn notifications on again.') : (r.j.error || 'The test did not go.')); } })
+       : h('button', { class: 'f-btn f-pri f-sm', type: 'button', text: 'Turn on', onclick: pushOn }));
+  if (!on) card.classList.add('mg-push-off');
+  return card;
+}
+async function pushOn() {
+  try {
+    const k = await api('GET', '/api/msg/v1/push/key'); if (!k.j.key) { toast('Notifications are not set up yet.'); return; }
+    const perm = await Notification.requestPermission(); if (perm !== 'granted') { toast('Notifications were not allowed.'); return; }
+    const reg = await navigator.serviceWorker.register('/sw.js', { scope: '/' }); await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    const want = Uint8Array.from(atob(k.j.key.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+    if (sub && sub.options && sub.options.applicationServerKey && new Uint8Array(sub.options.applicationServerKey).join() !== want.join()) { await sub.unsubscribe(); sub = null; }
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: want });
+    const j = sub.toJSON();
+    const r = await api('POST', '/api/msg/v1/push/subscribe', { endpoint: j.endpoint, keys: j.keys, device: (navigator.userAgentData && navigator.userAgentData.platform) || (/iPhone|iPad/.test(navigator.userAgent) ? 'iPhone' : /Android/.test(navigator.userAgent) ? 'Android' : 'Computer') });
+    if (r.s !== 200) { toast(r.j.error || 'The app did not save this device.'); return; }
+    toast('Notifications are on.'); renderMessages();
+  } catch (e) { toast('This device could not turn notifications on.'); }
+}
+// The app is open and a notification is tapped: the service worker tells the page where to go.
+if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => {
+  const d = e.data || {}; if (d.type !== 'open' || typeof d.u !== 'string' || !d.u.startsWith('/')) return;
+  const u = new URL(d.u, location.origin); if (u.origin !== location.origin) return;
+  history.replaceState(null, '', u.pathname + u.search + u.hash); if (S) render();
+});
 
 // ---------------------------------------------------------------- Schedule (Engine 50, 51, 52 from Aladtec)
 let schedDay = null;        // 'YYYY-MM-DD' shown
@@ -579,6 +834,7 @@ async function renderSchedule() {
   else D.order.forEach(u => {
     const rows = d0.units[u], name = D.units[u];
     const card = h('div', { class: 'sc-card' }, h('h2', {}, name, u === 'E51' ? h('span', { class: d0.e51.people >= d0.e51.min ? 'sc-ok' : 'sc-low', text: d0.e51.people + ' on · minimum ' + d0.e51.min }) : null));
+    if (u === 'E51' && d0.e51.people < d0.e51.min && S.can.admin && schedDay >= D.today) card.append(h('button', { class: 'f-btn f-sec f-sm sc-help', type: 'button', text: 'Ask for help', onclick: () => composePanel('help') }));
     if (!rows.length) card.append(h('div', { class: 'sc-empty', text: 'Nobody is scheduled on ' + name + '.' }));
     rows.forEach(x => {
       const notes = [x.trade ? 'Trade' + (x.trade_for ? ', for ' + fullName(x.trade_for) : '') : null, x.start && x.end && !(x.start === '07:30' && x.end === '07:30') ? x.start + ' to ' + x.end : null, x.you ? 'You' : null].filter(Boolean);
@@ -646,7 +902,7 @@ const TB_LV = { 1: 'Basic Evaluator', 2: 'Shift Supervisor', 3: 'Chief Officer' 
 const TB_GROUP = { 'pre-academy-orientation': 'Pre-academy orientation', academy: 'Academy, weeks 1 to 12', 'operational-proficiency': 'Operational proficiency, weeks 13 to 16', 'phase-signoff': 'Phase sign-off' };
 const hr2 = n => (Math.round((Number(n) || 0) * 100) / 100).toFixed(2);
 const tbNeed = l => l === 1 ? 'Any evaluator' : l === 2 ? 'Shift Supervisor or Chief Officer' : 'Chief Officer only';
-const todayStr = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(new Date());
+const todayStr = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(new Date(Date.now()));
 const shortDate = d => d ? new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '';
 const tbBookId = () => (location.hash.match(/^#\/taskbook\/(tb_[a-z0-9]+)/) || [])[1] || null;
 
@@ -1168,6 +1424,8 @@ function approvePanel(s) {
 function renderSettings() {
   const m = page('Settings', S.me.display_name + (S.me.email ? ' · ' + S.me.email : ''));
   const t = theme();
+  const extra = SECTIONS.filter(s => !s.show || s.show()).slice(4);   // sections that do not fit in the phone's bottom bar
+  if (extra.length) m.append(h('section', { class: 'f-card mg-more' }, extra.map(sec => h('a', { class: 'f-row', href: '#/' + sec.key }, h('div', { class: 'f-t f-n', text: sec.label }), h('span', { class: 'f-g', text: 'Open' })))));
   m.append(h('section', { class: 'f-card' }, h('div', { class: 'f-ch' }, h('h2', { text: 'Display' })),
     h('div', { class: 'f-row' }, h('div', { class: 'f-t f-n', text: 'Light or dark' }),
       h('div', { class: 'f-sw', role: 'group', 'aria-label': 'Light or dark' }, ...[['auto', 'Device'], ['light', 'Light'], ['dark', 'Dark']].map(([k, l]) => h('button', { type: 'button', 'aria-pressed': String(t === k), onclick: () => { setTheme(k); renderSettings(); }, text: l }))))));
@@ -1203,7 +1461,7 @@ NCEMSSignIn.init({
   shared: true, sharedSetupBy: 'An administrator', sharedHelp: 'Ask the Training Officer to add you to the app. Then sign in one time on your own phone to choose your NCEMS PIN.',
   async onSignedIn(session) {
     const r = await api('GET', '/api/core/v1/me', null, session && session.token);
-    if (r.s === 200) { S = { me: r.j.me, can: r.j.can, shared: !!r.j.shared, waiting: r.j.waiting || 0, drillNotices: r.j.drillNotices || 0, people: null, signins: null }; render(); return; }
+    if (r.s === 200) { S = { me: r.j.me, can: r.j.can, shared: !!r.j.shared, waiting: r.j.waiting || 0, drillNotices: r.j.drillNotices || 0, msgUnanswered: r.j.msgUnanswered || 0, people: null, signins: null }; render(); return; }
     if (r.s === 403 && r.j.pending) return { pending: true, title: 'Almost there', text: 'An officer needs to approve you. Ask the Training Officer.' };
     if (r.s === 401 && r.j.code === 'microsoft-needed') return { microsoft: true, text: 'Sign in with Microsoft again.' };
     return { pending: true, title: 'Something went wrong', text: r.j.error || 'The app cannot reach the server. Try again.' };

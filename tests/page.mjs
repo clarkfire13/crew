@@ -243,6 +243,48 @@ await test('Schedule: on a phone, one column and no week ahead; a person not lin
   await p.screenshot({ path: ROOT + '/tests/out/schedule-phone.png', fullPage: true });
   await p.evaluate(() => NCEMSSignIn.lock()); await wait(200); ok(!(await p.evaluate(() => document.body.innerText)).includes('Lee Tenant'), 'names stay after lock'); await p.close();
 });
+
+// ---- messages ----
+let MSG;
+await test('Messages: the administrator writes "Drill tonight" from a quick start and sends it to volunteers', async () => {
+  const p = await open('admin', '#/messages', 1440, 1000); await wait(400);
+  ok(await clickText(p, 'button', 'Write a message'), 'no Write button'); await wait(600);
+  ok(await clickText(p, '.mg-seg button', 'Drill tonight'), 'no quick start'); await wait(200);
+  const t = await p.$eval('textarea[name=text]', e => e.value); ok(/^Drill tonight at 18:30/.test(t) && t.endsWith('Are you coming?'), t);
+  await p.screenshot({ path: ROOT + '/tests/out/msg-compose.png' });
+  await (await p.$$('.f-pf button'))[0].click(); await wait(800);
+  const m = env.DB.raw.prepare("SELECT * FROM msg ORDER BY at DESC LIMIT 1").get(); ok(m && m.kind === 'drill' && m.ref === 'drill-2027-03-31' && m.ask === 1 && m.a1 === 'Coming', JSON.stringify(m)); MSG = m.id;
+  ok(env.DB.raw.prepare('SELECT COUNT(*) n FROM msg_to WHERE msg_id = ?').get(m.id).n >= 4, 'not the volunteers'); await p.close();
+});
+await test('Messages: a volunteer answers on a phone with one tap; the badge clears', async () => {
+  const p = await open('bo', '#/messages', 393, 852); await wait(500);
+  ok((await text(p)).includes('Drill tonight'), 'no question'); ok(await p.$('.f-ct'), 'no badge');
+  await p.screenshot({ path: ROOT + '/tests/out/msg-phone.png', fullPage: true });
+  ok(await clickText(p, '.mg-qc .qb button', 'Coming'), 'no answer button'); await wait(800);
+  ok(env.DB.raw.prepare('SELECT answer FROM msg_to WHERE msg_id = ? AND person_id = ?').get(MSG, PID.bo).answer === 1, 'answer not saved');
+  ok((await text(p)).includes('You answered Coming'), 'answer not shown');
+  const sw = await p.evaluate(() => document.documentElement.scrollWidth); ok(sw <= 393, 'phone scrolls to ' + sw); await p.close();
+});
+await test('Messages: a tap on a notification answer button records the answer "from the notification"', async () => {
+  const p = await open('mo', '?answer=a2#/messages/' + MSG, 393, 852); await wait(900);
+  const r = env.DB.raw.prepare('SELECT answer, via FROM msg_to WHERE msg_id = ? AND person_id = ?').get(MSG, PID.mo); ok(r.answer === 2 && r.via === 'push', JSON.stringify(r)); await p.close();
+});
+await test('Messages: the roll call shows who said they are coming', async () => {
+  const p = await open('sup', '#/drills', 1440, 900); await wait(300); await clickText(p, 'button', 'Take attendance'); await wait(600);
+  const t = await text(p); ok(t.includes('Said yes') && t.includes('Said no'), JSON.stringify(t.slice(0, 500)));
+  await p.screenshot({ path: ROOT + '/tests/out/msg-roll-said.png' }); await p.close();
+});
+await test('Messages: the administrator sees each answer; others never see the Write button or other answers', async () => {
+  const p = await open('admin', '#/messages/' + MSG, 1440, 1000); await wait(1200); await p.screenshot({ path: ROOT + '/tests/out/msg-answers.png' }); const t = await p.evaluate(() => document.getElementById('f-layer').textContent);
+  ok(t.includes('Answers') && t.includes('Bo Duke') && t.includes('Coming') && t.includes('from the notification') && t.includes('Ask again'), JSON.stringify(t.slice(0, 700)));
+  await p.close();
+  const q = await open('sup', '#/messages', 1440, 900); await wait(400); const u = await text(q); ok(!u.includes('Write a message') && !u.includes('Drill tonight'), 'supervisor sees send or others\' messages'); await q.close();
+});
+await test('Messages: a phone shows 5 buttons at the bottom; People is on the More page', async () => {
+  const p = await open('admin', '#/schedule', 393, 852); await wait(300);
+  const n = await p.$$eval('#f-bar .f-ri', a => a.map(x => x.textContent.replace(/\d+$/, '').trim())); ok(n.join(',') === 'Schedule,Messages,Drills,Task book,More', n.join(','));
+  await p.goto('https://crew.clarkfire13.org/#/settings'); await wait(500); ok((await text(p)).includes('People'), 'People not on More'); await p.close();
+});
 await test('The page has no script errors', async () => { ok(!errors.length, errors.join('\n')); });
 await b.close();
 console.log('\n' + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);
