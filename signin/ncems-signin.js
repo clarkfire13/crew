@@ -21,6 +21,9 @@
  *   const token = await NCEMSSignIn.getToken();     // asks for the PIN again if the hour is up
  *   See README.md for every option.
  *
+ * v1.2.0 — THEME HOOKS. The PIN display colours (--seg-on, --seg-glow, --seg-mid, --seg-low, --seg-low-glow, --seg-off, --seg-err,
+ *          --seg-err-glow, --seg-day-on, --seg-day-mid, --seg-day-low, --seg-day-off, --seg-day-err) and the disc behind the logo
+ *          (--logo-bg) are CSS variables on the host. Defaults are the old colours, so an app that sets nothing looks the same.
  * v1.1.0 — SHARED DEVICES (init option shared: true, for apps Derek has marked shared in ncems-id). An agency phone or
  *   tablet is set up once by someone on the app's setup list (Microsoft, then signed out of Microsoft again). After
  *   that each person taps their name and enters their NCEMS PIN. Nothing about the person is kept on the device; the
@@ -30,7 +33,7 @@
 (function () {
   'use strict';
   if (window.NCEMSSignIn) return;
-  const VERSION = '1.1.0';
+  const VERSION = '1.2.0';
   const TENANT = '153dc089-095e-4a20-8d10-39321a0aca09';            // NCEMS — not a secret
   const AUTHORITY = 'https://login.microsoftonline.com/' + TENANT + '/oauth2/v2.0/';
   const DEFAULT_ID = 'https://ncems-id.d-langdon.workers.dev';
@@ -177,7 +180,7 @@
   background:var(--ground);color:var(--text);font-family:var(--font);font-size:17px;line-height:24px;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
 button{font-family:inherit;-webkit-tap-highlight-color:transparent}
 .hero{display:flex;flex-direction:column;align-items:center;text-align:center;width:100%;max-width:360px}
-.logo{width:72px;height:72px;border-radius:50%;background:#fff;padding:3px;margin-bottom:18px;object-fit:contain}
+.logo{width:72px;height:72px;border-radius:50%;background:var(--logo-bg,#fff);padding:3px;margin-bottom:18px;object-fit:contain}
 .ico{width:68px;height:68px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin-bottom:12px}
 .ico svg{width:34px;height:34px}
 .ico.ok{background:var(--tint);color:var(--hue)}.ico.bad{background:var(--neg-bg);color:var(--negative)}.ico.wait{background:var(--amber-bg);color:var(--amber)}
@@ -241,8 +244,13 @@ h1{margin:0;font-size:26px;line-height:32px;font-weight:700;letter-spacing:-.01e
   const SEG_PATHS = ['M8 2 L20 2 L22.5 4.5 L20 7 L8 7 L5.5 4.5 Z', 'M21 8 L23.5 5.5 L26 8 L26 20.5 L23.5 23 L21 20.5 Z', 'M21 27.5 L23.5 25 L26 27.5 L26 40 L23.5 42.5 L21 40 Z', 'M8 41 L20 41 L22.5 43.5 L20 46 L8 46 L5.5 43.5 Z', 'M2 27.5 L4.5 25 L7 27.5 L7 40 L4.5 42.5 L2 40 Z', 'M2 8 L4.5 5.5 L7 8 L7 20.5 L4.5 23 L2 20.5 Z', 'M8 21.5 L20 21.5 L22.5 24 L20 26.5 L8 26.5 L5.5 24 Z'];
   const SEG = { 0: [1, 1, 1, 1, 1, 1, 0], 1: [0, 1, 1, 0, 0, 0, 0], 2: [1, 1, 0, 1, 1, 0, 1], 3: [1, 1, 1, 1, 0, 0, 1], 4: [0, 1, 1, 0, 0, 1, 1], 5: [1, 0, 1, 1, 0, 1, 1], 6: [1, 0, 1, 1, 1, 1, 1], 7: [1, 1, 1, 0, 0, 0, 0], 8: [1, 1, 1, 1, 1, 1, 1], 9: [1, 1, 1, 1, 0, 1, 1],
     _: [0, 0, 0, 0, 0, 0, 0], A: [1, 1, 1, 0, 1, 1, 1], C: [1, 0, 0, 1, 1, 1, 0], E: [1, 0, 0, 1, 1, 1, 1], S: [1, 0, 1, 1, 0, 1, 1], '*': [0, 0, 0, 0, 0, 0, 1], L: [0, 0, 0, 1, 1, 1, 0], Y: [0, 1, 1, 1, 0, 1, 1], r: [0, 0, 0, 0, 1, 0, 1], U: [0, 1, 1, 1, 1, 1, 0], G: [1, 0, 1, 1, 1, 1, 0], H: [0, 1, 1, 0, 1, 1, 1] };
-  const GREEN = '#39ff14', GLOW = '#20cc00', RED = '#e05a50', RGLOW = '#a02020';
-  const DAY = { '#39ff14': '#141414', '#1d8a0c': '#6f8a6d', '#173f10': '#b7cbb4' };   // day: black digits on the pale-green LCD
+  // v1.2.0 — the PIN display colours are CSS variables on the host, so an app can restyle them from outside (FD13 uses reds).
+  // The defaults are the Open Shifts colours, unchanged: green digits at night, black digits on the pale-green LCD by day.
+  const SEGV = { on: ['--seg-on', '#39ff14'], glow: ['--seg-glow', '#20cc00'], mid: ['--seg-mid', '#1d8a0c'], low: ['--seg-low', '#173f10'], lowglow: ['--seg-low-glow', '#0a2a05'],
+    off: ['--seg-off', '#132413'], err: ['--seg-err', '#e05a50'], errglow: ['--seg-err-glow', '#a02020'],
+    dayon: ['--seg-day-on', '#141414'], daymid: ['--seg-day-mid', '#6f8a6d'], daylow: ['--seg-day-low', '#b7cbb4'], dayoff: ['--seg-day-off', '#d3e3d1'], dayerr: ['--seg-day-err', '#e05a50'] };
+  function sv(k) { const [n, d] = SEGV[k]; let v = ''; try { v = host ? getComputedStyle(host).getPropertyValue(n).trim() : ''; } catch (e) {} return /^#[0-9a-fA-F]{3,8}$|^rgba?\([0-9., ]+\)$/.test(v) ? v : d; }
+  const GREEN = 'on', GLOW = 'glow', RED = 'err', RGLOW = 'errglow';   // names of colours, read from the variables above
 
   function dark() { const t = cfg.theme || 'auto'; return t === 'dark' || (t === 'auto' && !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches)); }
   function applyTheme() { if (!host) return; if (dark()) host.setAttribute('data-theme', 'dark'); else host.removeAttribute('data-theme'); if (flow) updateDisplay(); }
@@ -336,7 +344,9 @@ h1{margin:0;font-size:26px;line-height:32px;font-weight:700;letter-spacing:-.01e
   let entered = [], shownAt = [], foldT = [], busy = false, scanT = null, autoT = null, attempts = 0;
   function setDigit(i, v, color, glow) {
     color = color || GREEN; glow = glow || GLOW;
-    const pat = SEG[v] || SEG._, dk = dark(), on = dk ? color : (DAY[color] || color), off = dk ? '#132413' : '#d3e3d1';
+    const dk = dark(), pat = SEG[v] || SEG._;
+    const on = dk ? sv(color) : sv(color === 'on' ? 'dayon' : color === 'mid' ? 'daymid' : color === 'low' ? 'daylow' : 'dayerr'), off = dk ? sv('off') : sv('dayoff');
+    color = sv(color); glow = sv(glow);
     const ps = root.querySelectorAll('.dg')[i]; if (!ps) return;
     ps.querySelectorAll('path').forEach((s, k) => { if (pat[k] === 1) { s.style.fill = on; s.style.filter = dk ? 'drop-shadow(0 0 3px ' + color + ') drop-shadow(0 0 7px ' + glow + ')' : 'none'; } else { s.style.fill = off; s.style.filter = 'none'; } });
   }
@@ -362,7 +372,7 @@ h1{margin:0;font-size:26px;line-height:32px;font-weight:700;letter-spacing:-.01e
   function scan(on) {
     clearInterval(scanT); scanT = null; if (!on) return;
     let p = 0, dir = 1;
-    const draw = () => { for (let i = 0; i < 6; i++) { const d = Math.abs(i - p); setDigit(i, '*', d === 0 ? GREEN : d === 1 ? '#1d8a0c' : '#173f10', d === 0 ? GLOW : '#0a2a05'); } if (p + dir > 5 || p + dir < 0) dir = -dir; p += dir; };
+    const draw = () => { for (let i = 0; i < 6; i++) { const d = Math.abs(i - p); setDigit(i, '*', d === 0 ? GREEN : d === 1 ? 'mid' : 'low', d === 0 ? GLOW : 'lowglow'); } if (p + dir > 5 || p + dir < 0) dir = -dir; p += dir; };
     scanT = setInterval(draw, 80); draw();
   }
   function goBtn(state) {
