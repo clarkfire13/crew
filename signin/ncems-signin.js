@@ -1,4 +1,4 @@
-/*! NCEMS sign-in (drop-in) v1.1.0
+/*! NCEMS sign-in (drop-in) v1.2.0
  * Microsoft once per app per device, then one 4-digit PIN for every NCEMS app. The same PIN screen as Open Shifts.
  *
  * WHAT IT DOES
