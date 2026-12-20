@@ -150,6 +150,29 @@ test('The schedule is marked out of date after 24 hours', async () => {
   const r = await call('GET', '/api/schedule/v1/days', U.vol); eq(r.j.stale, true);
 });
 
+test('Aladtec names: administrators get the names from the feed and suggestions; nobody else does', async () => {
+  await runTimer();
+  eq((await call('GET', '/api/schedule/v1/names', U.vol)).s, 403); eq((await call('GET', '/api/schedule/v1/names', Object.assign({ shared: true }, U.admin))).s, 401);
+  const r = await call('GET', '/api/schedule/v1/names', U.admin); eq(r.s, 200);
+  ok(r.j.names.includes('Tenant, Lee') && r.j.names.includes('Pat Partner') && r.j.names.includes('Nico Young'), r.j.names.join('|'));
+  ok(!r.j.names.includes('Medic Only') && !r.j.names.includes('NCEMS Stranger') && !r.j.names.includes('Bad Row'), 'names from outside the district');
+  const vol = r.j.people.find(p => p.name === 'Val Volunteer'); eq(vol.suggest.how, 'same'); eq(vol.suggest.name, 'Val Volunteer');
+  const lt = r.j.people.find(p => p.name === 'Lee Tenant'); eq(lt.schedule_name, 'Lee Tenant'); eq(lt.suggest, null);
+});
+test('Aladtec names: saving matches links the person; "not in Aladtec" is kept; changes are audited', async () => {
+  await runTimer();
+  const r = await call('GET', '/api/schedule/v1/names', U.admin);
+  const v = r.j.people.find(p => p.name === 'Val Volunteer'), n = r.j.people.find(p => p.name === 'Nico Young');
+  eq((await call('POST', '/api/schedule/v1/names', U.vol, { matches: [{ person_id: P.vol, schedule_name: 'Val Volunteer' }] })).s, 403);
+  advance(1); const s = await call('POST', '/api/schedule/v1/names', U.admin, { matches: [{ person_id: v.person_id, schedule_name: 'Val Volunteer', updated_at: v.updated_at }, { person_id: n.person_id, none: true, updated_at: n.updated_at }] });
+  eq(s.s, 200); eq(s.j.saved, 2);
+  const row = env.DB.raw.prepare('SELECT schedule_name, schedule_none FROM people WHERE person_id = ?').get(n.person_id); eq(row.schedule_none, 1);
+  eq((await call('POST', '/api/schedule/v1/names', U.admin, { matches: [{ person_id: v.person_id, schedule_name: 'X', updated_at: v.updated_at }] })).s, 409, 'stale save');
+  ok(env.DB.raw.prepare("SELECT COUNT(*) n FROM audit_log WHERE action = 'core.person.schedule_name'").get().n === 2, 'not audited');
+  const again = await call('GET', '/api/schedule/v1/names', U.admin); eq(again.j.people.find(p => p.name === 'Nico Young').none, true);
+  advance(2); ok((await call('GET', '/api/schedule/v1/mine', U.vol)).j.shifts.length > 0, 'My shifts not built after saving');
+});
+
 let pass = 0, failn = 0;
 for (const [n, f] of tests) {
   try { await fresh(); await f(); pass++; console.log('  ok  ' + n); }

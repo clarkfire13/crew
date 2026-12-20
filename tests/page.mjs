@@ -67,6 +67,7 @@ async function open(whoKey, hash, width = 1440, height = 900, dark = false) {
   return p;
 }
 
+const eq2 = (a, b, w) => { if (a !== b) throw new Error((w || '') + ' expected ' + JSON.stringify(b) + ', got ' + JSON.stringify(a)); };
 // ---- the drill tracker: made-up people and Chief Andrus's made-up example attendance (Jan to Mar 2027) ----
 const PID = {};
 async function seedDrills() {
@@ -304,6 +305,34 @@ await test('Task book: a member attaches a certificate photo; a Chief Officer vi
   await q.keyboard.press('Escape'); await wait(200);
   ok(await clickText(q, '.tb-sk button', 'Check off'), 'no Check off button'); await wait(300); await (await q.$$('.f-pf button'))[0].click(); await wait(700);
   ok(env.DB.raw.prepare("SELECT COUNT(*) n FROM taskbook_entry WHERE kind = 'check' AND task_id = 'P3-04' AND voided_at IS NULL").get().n === 1, 'not checked'); await q.close();
+});
+
+await test('Aladtec names: an administrator types a name and marks one person "Not in Aladtec"; both save', async () => {
+  const p = await open('admin', '#/people', 1440, 900); await wait(400);
+  ok(await clickText(p, 'a.f-btn', 'Aladtec names'), 'no Aladtec names button'); await wait(700);
+  const rows = await p.$$('.al-row'); ok(rows.length >= 2, 'rows: ' + rows.length);
+  const nameOf = async r => r.$eval('.f-n', e => e.textContent);
+  let typed = null, noned = null;
+  for (const r of rows) { const n = await nameOf(r); if (n === 'Bo Duke' && !typed) { const i = await r.$('input'); await i.click({ clickCount: 3 }); await i.type('Duke, Bo'); typed = n; } else if (n === 'Morgan Champ' && !noned) { await (await r.$('button')).click(); noned = n; } }
+  ok(typed && noned, 'people not found'); await p.screenshot({ path: ROOT + '/tests/out/aladtec-names.png' });
+  ok(await clickText(p, '.f-top button', 'Save 2 matches') || await clickText(p, '.f-top button', 'Save 3 matches') || await clickText(p, '.f-top button', 'Save 4 matches'), 'no Save button'); await wait(800);
+  eq2(env.DB.raw.prepare('SELECT schedule_name FROM people WHERE person_id = ?').get(PID.bo).schedule_name, 'Duke, Bo');
+  eq2(env.DB.raw.prepare('SELECT schedule_none FROM people WHERE person_id = ?').get(PID.mo).schedule_none, 1); await p.close();
+  const q = await open('sup', '#/aladtec', 1440, 900); await wait(400); ok(!(await text(q)).includes('Not matched yet'), 'non-admin saw the page'); await q.close();
+});
+await test('Task book: the CPR card warning shows on the crew page and in the book', async () => {
+  const r = await wcall('POST', '/api/taskbook/v1/books/' + BOOK + '/entry', 'to', { kind: 'field', task: 'P3-04', item: 'cprexp', value: '2027-04-20' }); ok(r.s === 200, JSON.stringify(r.j));
+  const p = await open('to', '#/taskbook', 1440, 900); await wait(500); ok((await text(p)).includes('CPR card expires'), 'no warning on the crew page'); await p.screenshot({ path: ROOT + '/tests/out/tb-cpr-crew.png' }); await p.close();
+  const q = await open('di', '#/taskbook', 393, 852); await wait(500); ok((await text(q)).includes('CPR card expires'), 'no warning in the book'); await q.close();
+});
+await test('Task book: the printable book shows every phase, the sign-offs and the certificates, and prints without the app around it', async () => {
+  const p = await open('to', '#/taskbook/' + BOOK, 1440, 900); await wait(400);
+  ok(await clickText(p, 'a.f-btn', 'Print or save as PDF'), 'no print button'); await wait(800);
+  const t = await text(p); ok(t.includes('Probationary Firefighter Task Book') && t.includes('P1-00') && t.includes('Phase Four') && t.includes('Certificates') && t.includes('SHA-256') && t.includes('Catalog v18'), JSON.stringify(t.slice(0, 400)));
+  await p.screenshot({ path: ROOT + '/tests/out/tb-print.png' });
+  await p.emulateMediaType('print'); const hidden = await p.evaluate(() => ['.f-rail', '.pr-bar'].every(sel => { const e = document.querySelector(sel); return !e || getComputedStyle(e).display === 'none'; })); ok(hidden, 'app shows in print');
+  await p.pdf({ path: ROOT + '/tests/out/tb-print.pdf', format: 'Letter' }); await p.close();
+  const q = await open('wy', '#/taskbook/' + BOOK + '/print'); await wait(500); ok(!(await text(q)).includes('Dillon'), 'another member printed the book'); await q.close();
 });
 await test('The page has no script errors', async () => { ok(!errors.length, errors.join('\n')); });
 await b.close();

@@ -281,6 +281,17 @@ test('Certificates: with no storage set up, the app says so', async () => {
   await openP3(); env.FILES = undefined; eq((await upload(U.rookie, 'P3-04', 0, PDF)).s, 503);
 });
 
+test('CPR card: a warning from 60 days before, "expired" after; the crew list and the book both show it', async () => {
+  await openP3();
+  eq((await call('GET', '/api/taskbook/v1/books/' + BOOK, U.to)).j.cpr, null);
+  await entry(U.chief, { kind: 'field', task: 'P3-04', item: 'cprexp', value: '5/15/2027' });
+  let b = (await call('GET', '/api/taskbook/v1/books/' + BOOK, U.rookie)).j.cpr; eq(b.date, '2027-05-15'); eq(b.state, 'soon'); eq(b.days, 45);
+  await entry(U.chief, { kind: 'field', task: 'P3-04', item: 'cprexp', value: '2027-03-01' });
+  const l = (await call('GET', '/api/taskbook/v1/books', U.to)).j.books.find(x => x.book_id === BOOK); eq(l.cpr.state, 'expired');
+  await entry(U.chief, { kind: 'field', task: 'P3-04', item: 'cprexp', value: '2029-08-31' }); eq((await call('GET', '/api/taskbook/v1/books', U.to)).j.books.find(x => x.book_id === BOOK).cpr.state, 'ok');
+  await entry(U.chief, { kind: 'field', task: 'P3-04', item: 'cprexp', value: 'next summer' }); eq((await call('GET', '/api/taskbook/v1/books/' + BOOK, U.to)).j.cpr.state, 'unreadable');
+});
+
 let pass = 0, failn = 0;
 for (const [n, f] of tests) {
   try { await fresh(); await f(); pass++; console.log('  ok  ' + n); }

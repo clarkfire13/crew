@@ -201,7 +201,22 @@ button.tb-row:hover{background:var(--ground)}.tb-row:focus-visible{outline:2px s
 .f-btn.mg-red{background:var(--red);border-color:var(--red);color:#fff}
 .mg-push-off{border-left-color:var(--amber-fill)}
 .f-said{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;margin-left:6px}.f-said.yes{background:var(--green-bg);color:var(--green)}.f-said.no{background:var(--grey);color:var(--muted)}
+.al-row{display:grid;grid-template-columns:1.2fr 1.6fr auto;gap:14px;align-items:center;padding:12px 20px;border-top:1px solid var(--border)}
+.al-row input{width:100%;border:1px solid var(--border);border-radius:8px;padding:10px 12px;font:inherit;background:var(--surface);color:var(--ink)}
+.al-row button[aria-pressed=true]{background:var(--ink);color:var(--ground)}
+.al-same{font-size:13px;color:var(--green);font-weight:600}.al-close{font-size:13px;color:var(--amber);font-weight:600}
+.tb-warn{border-left:5px solid var(--red)}.tb-warnc{border-left:5px solid var(--red)}.tb-warnc .f-n{color:var(--red)}
+a.f-btn{text-decoration:none;display:inline-flex;align-items:center}
+.pr-bar{display:flex;gap:10px;justify-content:center;margin:0 0 16px}
+.pr-doc{background:#fff;color:#111;max-width:860px;margin:0 auto;padding:36px 44px;font-size:12.5px;box-shadow:0 2px 20px rgba(0,0,0,.08)}
+.pr-head{display:flex;justify-content:space-between;align-items:flex-start;gap:20px}.pr-head h1{font:700 26px var(--head);margin:0}.pr-head img{width:64px;height:64px}
+.pr-doc h2{font:700 17px var(--head);margin:22px 0 6px;border-bottom:2px solid #a3161a;padding-bottom:3px;break-after:avoid}
+.pr-t{width:100%;border-collapse:collapse;margin-top:8px}.pr-t th,.pr-t td{border:1px solid #bbb;padding:4px 6px;text-align:left;vertical-align:top}.pr-t th{background:#f1f1ef}
+.pr-t tr{break-inside:avoid}.pr-m{font-family:var(--mono);white-space:nowrap}.pr-sm{font-size:11px;color:#444}.pr-ini{color:#1f6f43}.pr-foot{margin-top:22px;color:#555}
+@media print{@page{margin:14mm}body{background:#fff}.f-rail,.f-bar,.pr-bar,.f-foot,#f-layer,.f-toast{display:none!important}.f-main{padding:0!important}.pr-doc{box-shadow:none;padding:0;max-width:none}}
 @media (max-width:759px){
+  .al-row{grid-template-columns:1fr;gap:8px;padding:12px 16px}.pr-doc{padding:18px 14px}
+
   .mg-more{display:block}.mg-row{padding:14px 16px}
 
   .sc-cards{grid-template-columns:minmax(0,1fr)}.sc-src{margin-left:0;width:100%}.sc-date{font-size:26px}
@@ -240,7 +255,7 @@ button.tb-row:hover{background:var(--ground)}.tb-row:focus-visible{outline:2px s
 'use strict';
 // Fire District 13 Crew — the page. Every permission is checked by the Worker (fd13-api). This page only hides buttons.
 // Rules: CLAUDE.md. Words: WORDS.md. Nothing about a person is kept on the device: records live in memory only.
-const VERSION = '0.6.1';
+const VERSION = '0.7.0';
 const API = 'https://fd13-api.d-langdon.workers.dev';
 const CLIENT_ID = '3651d91e-ea1b-4f3e-9c26-21b822d27ddf';
 
@@ -327,7 +342,7 @@ const SECTIONS = [
   { key: 'taskbook', label: 'Task book', icon: 'taskbook' },
   { key: 'people', label: 'People', icon: 'people', show: () => S.can.officer, count: () => S.can.admin ? S.waiting : 0 }
 ];
-function current() { const k = (location.hash.match(/^#\/([a-z]+)/) || [])[1]; return ['schedule', 'messages', 'drills', 'taskbook', 'people', 'settings'].includes(k) ? k : 'schedule'; }
+function current() { const k = (location.hash.match(/^#\/([a-z]+)/) || [])[1]; return ['schedule', 'messages', 'drills', 'taskbook', 'people', 'settings', 'aladtec'].includes(k) ? k : 'schedule'; }
 function navItem(sec, here) {
   const n = sec.count ? sec.count() : 0;
   return h('a', { class: 'f-ri', href: '#/' + sec.key, 'aria-current': here === sec.key ? 'page' : null },
@@ -363,6 +378,7 @@ function render() {
   drawFrame();
   const k = current();
   if (k === 'people' && S.can.officer) return renderPeople();
+  if (k === 'aladtec' && S.can.admin) return renderAladtec();
   if (k === 'settings') return renderSettings();
   if (k === 'taskbook') return renderTaskbook();
   if (k === 'schedule') return renderSchedule();
@@ -892,6 +908,102 @@ document.addEventListener('keydown', e => {
   if (e.key === 'ArrowRight') { schedDay = addDays(schedDay, 1); renderSchedule(); }
 });
 
+// ---------------------------------------------------------------- Aladtec names (administrators)
+async function renderAladtec() {
+  const m = page('Aladtec names', 'Loading…');
+  const r = await api('GET', '/api/schedule/v1/names');
+  if (current() !== 'aladtec' || !S) return;
+  if (r.s !== 200) { page('Aladtec names', r.j.error || 'The app did not get the names. Try again.'); return; }
+  const D = r.j, edits = new Map();   // person_id -> { schedule_name } or { none: true }
+  const dl = h('datalist', { id: 'f-aladtec-names' }, D.names.map(n => h('option', { value: n })));
+  const save = h('button', { class: 'f-btn f-pri', type: 'button', onclick: go });
+  const paintSave = () => { const n = [...edits.values()].filter(e => e.none || (e.schedule_name || '').trim()).length; save.textContent = n ? 'Save ' + n + (n === 1 ? ' match' : ' matches') : 'Save'; save.disabled = !n; };
+  page('Aladtec names', 'Match each person to their name in Aladtec. Then "You" and "My next shifts" work for them.', save);
+  const main = $('f-main'); main.append(dl);
+  if (!D.ready) main.append(h('div', { class: 'f-card f-rev' }, h('div', { class: 'f-row', style: 'border-top:0' }, h('div', { class: 'f-t f-g', text: 'The schedule from Aladtec is not in the app yet, so there are no names to choose from. You can still type a name.' }))));
+  const open = D.people.filter(p => !p.schedule_name && !p.none), done = D.people.filter(p => p.schedule_name), none = D.people.filter(p => p.none);
+  const card = h('div', { class: 'f-card' }, h('div', { class: 'f-ch' }, h('h2', { text: 'Not matched yet' }), h('span', { class: 'f-note', text: open.length + ' of ' + D.people.length + ' people' })));
+  if (!open.length) card.append(h('div', { class: 'f-empty', text: 'Everyone is matched.' }));
+  const row = p => {
+    const inp = h('input', { name: 'schedule_name', list: 'f-aladtec-names', maxlength: 80, autocomplete: 'off', placeholder: 'Choose or type the name in Aladtec', 'aria-label': 'Aladtec name for ' + p.name, value: p.suggest ? p.suggest.name : (p.schedule_name || '') });
+    if (p.suggest) edits.set(p.person_id, { person_id: p.person_id, schedule_name: p.suggest.name, updated_at: p.updated_at });
+    inp.addEventListener('input', () => { edits.set(p.person_id, { person_id: p.person_id, schedule_name: inp.value, updated_at: p.updated_at }); nb.setAttribute('aria-pressed', 'false'); inp.disabled = false; paintSave(); });
+    const nb = h('button', { class: 'f-btn f-sec f-sm', type: 'button', 'aria-pressed': 'false', text: 'Not in Aladtec', onclick: () => {
+      const on = nb.getAttribute('aria-pressed') !== 'true'; nb.setAttribute('aria-pressed', String(on)); inp.disabled = on;
+      if (on) edits.set(p.person_id, { person_id: p.person_id, none: true, updated_at: p.updated_at }); else edits.delete(p.person_id); paintSave(); } });
+    const hint = p.suggest ? h('div', { class: p.suggest.how === 'same' ? 'al-same' : 'al-close', text: p.suggest.how === 'same' ? 'Same name found in Aladtec' : 'Close match: check it' })
+      : h('div', { class: 'f-g', text: D.names.length ? 'Not on a fire rig in the saved schedule. Type the name if you know it.' : '' });
+    return h('div', { class: 'al-row' }, h('div', {}, h('div', { class: 'f-n', text: p.name }), hint), inp, nb);
+  };
+  open.forEach(p => card.append(row(p)));
+  main.append(card);
+  if (done.length) {
+    const c = h('div', { class: 'f-card' }, h('div', { class: 'f-ch' }, h('h2', { text: 'Matched' }), h('span', { class: 'f-note', text: done.length + (done.length === 1 ? ' person' : ' people') })));
+    done.forEach(p => { const holder = h('div'); holder.append(h('div', { class: 'f-row' }, h('div', { class: 'f-t' }, h('div', { class: 'f-n', text: p.name }), h('div', { class: 'f-g', text: p.schedule_name })),
+      h('button', { class: 'f-btn f-txt f-sm', type: 'button', text: 'Change', onclick: () => { holder.textContent = ''; holder.append(row(Object.assign({}, p, { suggest: null }))); } }))); c.append(holder); });
+    main.append(c);
+  }
+  if (none.length) {
+    const c = h('div', { class: 'f-card' }, h('div', { class: 'f-ch' }, h('h2', { text: 'Not in Aladtec' })));
+    none.forEach(p => { const holder = h('div'); holder.append(h('div', { class: 'f-row' }, h('div', { class: 'f-t f-n', text: p.name }),
+      h('button', { class: 'f-btn f-txt f-sm', type: 'button', text: 'Match', onclick: () => { holder.textContent = ''; holder.append(row(Object.assign({}, p, { suggest: null }))); } }))); c.append(holder); });
+    main.append(c);
+  }
+  foot(main); paintSave();
+  async function go() {
+    const list = [...edits.values()].filter(e => e.none || (e.schedule_name || '').trim()); if (!list.length || busy) return;
+    busy = true; save.disabled = true; const s = await api('POST', '/api/schedule/v1/names', { matches: list }); busy = false;
+    if (s.s === 200) { toast('Saved ' + s.j.saved + (s.j.saved === 1 ? ' match.' : ' matches.')); renderAladtec(); } else { toast(s.j.error || 'The app did not save this. Try again.'); paintSave(); }
+  }
+}
+
+// ---------------------------------------------------------------- Printable task book (Print or save as PDF)
+async function renderPrint(id) {
+  const m = page('Task book', 'Loading…');
+  if (!(await tbCatalog())) return;
+  const r = await api('GET', '/api/taskbook/v1/books/' + id);
+  if (r.s !== 200) { page('Task book', r.j.error || 'The app did not get this task book. Try again.'); return; }
+  const B = r.j, P = B.progress, m2 = $('f-main'); m2.textContent = '';
+  const fin = B.tasks.FINAL && B.tasks.FINAL.signoff;
+  const by = e => e ? (e.data.initials || '') : '';
+  const doc = h('article', { class: 'pr-doc' },
+    h('div', { class: 'pr-head' }, h('div', {}, h('h1', { text: 'Probationary Firefighter Task Book' }), h('div', { text: 'Clark County Fire District 13' })), h('img', { src: 'badge-fd13.png', alt: '' })),
+    h('table', { class: 'pr-t pr-info' }, h('tbody', {},
+      h('tr', {}, h('th', { text: 'Member' }), h('td', { text: B.person.display_name }), h('th', { text: 'Member no.' }), h('td', { class: 'pr-m', text: B.person.member_number || '' })),
+      h('tr', {}, h('th', { text: 'Start' }), h('td', { class: 'pr-m', text: B.book.start_date || '' }), h('th', { text: 'Target' }), h('td', { class: 'pr-m', text: B.book.target_date || '' })),
+      h('tr', {}, h('th', { text: 'Mentor' }), h('td', { text: B.mentor || '' }), h('th', { text: 'Progress' }), h('td', { text: P.percent + '% · ' + P.approved + ' of ' + P.total + ' evaluations' + (fin ? ' · FINAL signed ' + fin.data.date : '') })),
+      h('tr', {}, h('th', { text: 'Hours' }), h('td', { colspan: 3, text: 'Instruction ' + B.hours.instruction + ' · Practice ' + B.hours.practice + ' · Proficiency checks ' + B.hours.checks + ' · Drill attendance ' + B.hours.drills }))))) ;
+  for (const ph of TBC.phases) {
+    const pp = P.phases.find(x => x.key === ph.key);
+    doc.append(h('h2', { text: ph.name + (pp ? ' · ' + pp.signed + ' of ' + pp.tasks + ' signed' : '') }));
+    const tb = h('tbody');
+    ph.tasks.forEach(t0 => {
+      const t = TBK.byId[t0.id], T = B.tasks[t.id] || {};
+      const notes = [];
+      if (t.checks) { const n = Object.keys(T.checks || {}).length; notes.push((T.signoff ? t.checks.length : n) + ' of ' + t.checks.length + ' items'); }
+      if (t.fields) t.fields.forEach(([k, label]) => { const f = T.fields && T.fields[k]; if (f && f.data.v) notes.push(label + ': ' + f.data.v); });
+      const inst = (T.inst || []).reduce((n, x) => n + (+x.data.hours || 0), 0); if (inst) notes.push('Instruction ' + hr2(inst) + ' hr');
+      const att = T.att || []; if (att.length) notes.push(att.length + (att.length === 1 ? ' proficiency check' : ' proficiency checks'));
+      const hrs = inst + att.reduce((n, x) => n + (+x.data.hours || 0), 0) + Object.values(T.checks || {}).reduce((n, x) => n + (+x.data.evalHrs || 0), 0) + Object.values(T.practice || {}).reduce((n, l) => n + l.reduce((a, x) => a + (+x.data.hrs || 0), 0), 0);
+      const s = T.signoff;
+      tb.append(h('tr', {}, h('td', { class: 'pr-m', text: t.id }), h('td', {}, t.title.replace(/^Academy — /, ''), notes.length ? h('div', { class: 'pr-sm', text: notes.join(' · ') }) : null),
+        h('td', {}, s ? h('b', { class: 'pr-ini', text: by(s) }) : null, s ? ' ' + s.data.printed + ', ' + (TB_LV[s.data.level] || '') + ', ' + s.data.date : (T.status === 'lock' ? 'Locked' : 'Not signed')),
+        h('td', { class: 'pr-m', text: T.ack ? T.ack.data.initials + ' ' + T.ack.data.date : '' }), h('td', { class: 'pr-m', text: hrs ? hr2(hrs) : '' })));
+    });
+    doc.append(h('table', { class: 'pr-t' }, h('thead', {}, h('tr', {}, ['Task', 'Title', 'Signed', 'Member', 'Hours'].map(x => h('th', { text: x })))), tb));
+  }
+  // Certificates
+  const certRows = [];
+  TBC.phases.forEach(ph => ph.tasks.forEach(t0 => { const t = TBK.byId[t0.id], T = B.tasks[t.id] || {}; if (!t.certs) return;
+    t.checks.forEach((c, i) => { const cf = T.certs && T.certs[i], ck = T.checks && T.checks[i];
+      certRows.push(h('tr', {}, h('td', { class: 'pr-m', text: t.id }), h('td', { text: c }), h('td', { text: cf ? (cf.data.name || 'certificate') + ' · attached ' + cf.at.slice(0, 10) + ' by ' + cf.by_name + ' · SHA-256 ' + cf.data.sha256.slice(0, 8) + '…' : 'None attached' }),
+        h('td', {}, ck ? h('b', { class: 'pr-ini', text: by(ck) }) : null, ck ? ' ' + ck.data.date : ''))); }); }));
+  if (certRows.length) { doc.append(h('h2', { text: 'Certificates' }), h('table', { class: 'pr-t' }, h('thead', {}, h('tr', {}, ['Task', 'Item', 'Certificate', 'Checked'].map(x => h('th', { text: x })))), h('tbody', {}, certRows))); if (B.cpr && B.cpr.date) doc.append(h('p', { class: 'pr-sm', text: 'CPR/AED card expires ' + B.cpr.date + '.' })); }
+  doc.append(h('p', { class: 'pr-foot', text: 'Catalog ' + B.book.catalog_version + ' · Printed ' + new Date().toLocaleString('en-US', { timeZone: 'America/Los_Angeles' }) + ' Pacific by ' + S.me.display_name + ' · From the Fire District 13 Crew app. Undone records are not shown; they stay in the app\'s history.' }));
+  m2.append(h('div', { class: 'pr-bar' }, h('button', { class: 'f-btn f-pri', type: 'button', text: 'Print or save as PDF', onclick: () => window.print() }),
+    h('button', { class: 'f-btn f-sec', type: 'button', text: 'Back to the book', onclick: () => { location.hash = '#/taskbook/' + id; } })), doc);
+}
+
 // ---------------------------------------------------------------- Task book (Chief Andrus's probationary task book)
 // The Worker decides every permission. The page only hides buttons that would be refused.
 let TBC = null;            // the catalog (no personal data)
@@ -924,6 +1036,7 @@ async function renderTaskbook() {
   if (r.s !== 200) { m.lastChild.textContent = r.j.error || 'The app did not get the task books. Try again.'; return; }
   tbList = r.j;
   const id = tbBookId();
+  if (id && /\/print$/.test(location.hash)) return renderPrint(id);
   if (id) return renderBook(id);
   if (!tbList.canSeeAll) {
     if (tbList.mine) return renderBook(tbList.mine);
@@ -932,6 +1045,8 @@ async function renderTaskbook() {
   renderCrew();
 }
 
+const cprText = c => c.state === 'expired' ? 'CPR card expired ' + shortDate(c.date) : 'CPR card expires ' + shortDate(c.date) + ' (in ' + c.days + (c.days === 1 ? ' day)' : ' days)');
+function cprCard(c, sub) { return h('div', { class: 'f-card tb-warnc' }, h('div', { class: 'f-row', style: 'border-top:0' }, h('div', { class: 'f-t' }, h('div', { class: 'f-n', text: cprText(c) }), h('div', { class: 'f-g', text: sub })))); }
 function tbBar(phases, mini) {
   return h('div', { class: 'tb-bar' + (mini ? ' tb-mini' : ''), role: 'img', 'aria-label': 'Progress by phase' },
     phases.map(p => h('span', { style: 'flex:' + p.total }, h('i', { style: 'width:' + Math.round((p.approved / p.total) * 100) + '%' }))));
@@ -960,10 +1075,11 @@ function renderCrew() {
   }
   m.append(card);
   const waiting = active.flatMap(b => b.advance.map(a => ({ b, text: b.name + ' asks to advance from ' + phaseName(a.phase), sub: a.missing ? a.missing + ' tasks are not signed yet. They show red in the book.' : 'Nothing is missing. The phase sign-off can be signed.' }))
-    .concat(b.review.map(id => ({ b, text: b.name + ' · ' + id + ' has 5 attempts without a pass', sub: 'Tell the Training Officer.' }))));
+    .concat(b.review.map(id => ({ b, text: b.name + ' · ' + id + ' has 5 attempts without a pass', sub: 'Tell the Training Officer.' })))
+    .concat(b.cpr && (b.cpr.state === 'soon' || b.cpr.state === 'expired') ? [{ b, red: true, text: b.name + ' · ' + cprText(b.cpr), sub: 'The warning starts ' + 60 + ' days before. Ask for a new card, then attach it to P3-04.' }] : []));
   if (waiting.length) {
     const w = h('div', { class: 'f-card' }, h('div', { class: 'f-ch' }, h('h2', { text: 'Waiting for you' }), h('span', { class: 'f-note', text: 'Things only an officer can clear' })));
-    waiting.forEach(x => w.append(h('div', { class: 'f-row' }, h('div', { class: 'f-t' }, h('div', { class: 'f-n', text: x.text }), h('div', { class: 'f-g', text: x.sub })),
+    waiting.forEach(x => w.append(h('div', { class: 'f-row' + (x.red ? ' tb-warn' : '') }, h('div', { class: 'f-t' }, h('div', { class: 'f-n', text: x.text }), h('div', { class: 'f-g', text: x.sub })),
       h('button', { class: 'f-btn f-sec f-sm', type: 'button', text: 'Open the book', onclick: () => { location.hash = '#/taskbook/' + x.b.book_id; } }))));
     m.append(w);
   }
@@ -1005,12 +1121,13 @@ async function renderBook(id) {
 function drawBook() {
   const B = tbBook, me = B.me, own = me.own;
   const back = tbList && tbList.canSeeAll ? h('button', { class: 'f-btn f-sec', type: 'button', text: 'All task books', onclick: () => { location.hash = '#/taskbook'; } }) : null;
-  const m = page(own ? 'My task book' : B.person.display_name, null, h('div', { class: 'tb-act' }, back, me.canManage ? h('button', { class: 'f-btn f-sec', type: 'button', text: 'Details', onclick: detailsPanel }) : null));
+  const m = page(own ? 'My task book' : B.person.display_name, null, h('div', { class: 'tb-act' }, back, h('a', { class: 'f-btn f-sec', href: '#/taskbook/' + B.book.book_id + '/print', text: 'Print or save as PDF' }), me.canManage ? h('button', { class: 'f-btn f-sec', type: 'button', text: 'Details', onclick: detailsPanel }) : null));
   const meta = h('div', { class: 'tb-meta' });
   const kv = (k, v, mono) => v ? meta.append(h('span', {}, k + ' ', h('b', { class: mono ? 'tb-m' : null, text: v }))) : null;
   kv('Member no.', B.person.member_number, true); kv('Shift', B.person.shift); kv('Start', B.book.start_date, true); kv('Target', B.book.target_date, true); kv('Mentor', B.mentor);
   if (B.book.archived_at) meta.append(h('span', { class: 'tb-flag', style: 'color:var(--red)', text: 'Archived' }));
   m.append(meta);
+  if (B.cpr && (B.cpr.state === 'soon' || B.cpr.state === 'expired')) m.append(cprCard(B.cpr, own ? 'Get a new card, then attach it to P3-04.' : 'Ask for a new card, then attach it to P3-04.'));
 
   // The member initials each sign-off.
   if (own) {
@@ -1121,7 +1238,7 @@ function taskOpen(t) {
     t.fields.forEach(([k, label, multi, opts]) => {
       const cur = T.fields && T.fields[k] ? T.fields[k].data.v || '' : '';
       if (!can) { box.append(h('div', { class: 'tb-fv' }, h('span', { text: label }), h('b', { text: cur || '—' }))); return; }
-      const inp = opts ? select(k, cur, opts.map(o => [o, o || 'Not chosen'])) : multi ? h('textarea', { name: k, rows: 3, maxlength: 2000, text: cur }) : h('input', { name: k, value: cur, maxlength: 300, autocomplete: 'off' });
+      const inp = opts ? select(k, cur, opts.map(o => [o, o || 'Not chosen'])) : multi ? h('textarea', { name: k, rows: 3, maxlength: 2000, text: cur }) : h('input', { name: k, value: cur, maxlength: 300, autocomplete: 'off', type: /date/i.test(label) && (!cur || /^\d{4}-\d{2}-\d{2}$/.test(cur)) ? 'date' : 'text' });
       const save = h('button', { class: 'f-btn f-sec f-sm', type: 'button', text: 'Save', onclick: () => tbWrite({ kind: 'field', task: t.id, item: k, value: inp.value }, 'Saved.') });
       box.append(h('div', { class: 'tb-fe' }, field(label, inp), save));
     });
@@ -1355,7 +1472,7 @@ async function renderPeople() {
   drawFrame();
   const active = S.people.filter(p => p.status !== 'archived'), admins = active.filter(p => p.admin).length;
   page('People', 'Clark County Fire District 13 · ' + active.length + (active.length === 1 ? ' member · ' : ' members · ') + admins + (admins === 1 ? ' administrator' : ' administrators'),
-    S.can.admin ? h('button', { class: 'f-btn f-sec', type: 'button', onclick: () => personPanel(null), text: 'Add a person' }) : null);
+    S.can.admin ? h('div', { class: 'tb-act' }, h('a', { class: 'f-btn f-sec', href: '#/aladtec', text: 'Aladtec names' }), h('button', { class: 'f-btn f-sec', type: 'button', onclick: () => personPanel(null), text: 'Add a person' })) : null);
   const main = $('f-main');
   if (S.can.admin && S.signins) {
     const c = h('section', { class: 'f-card' + (S.signins.length ? ' f-rev' : '') },

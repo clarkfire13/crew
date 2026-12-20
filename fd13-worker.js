@@ -16,7 +16,7 @@
 //
 // No secrets are in this file. ADMIN_OIDS (a Cloudflare variable) names the first administrator(s).
 
-const VERSION = '0.6.1';
+const VERSION = '0.7.0';
 const APP = 'fd13';
 const ORIGINS = ['https://crew.clarkfire13.org'];
 const LEVELS = ['basic', 'super', 'chief'];
@@ -122,6 +122,8 @@ async function ensureSchema(db) {
   // Columns added after the first release. Each one is added only if it is not there yet.
   const cols = ((await db.prepare("PRAGMA table_info(people)").all()).results || []).map(c => c.name);
   if (!cols.includes('schedule_name')) { try { await db.prepare('ALTER TABLE people ADD COLUMN schedule_name TEXT').run(); } catch (e) { if (!/duplicate/i.test(String(e.message))) throw e; } }
+  // 1 = an administrator said this person is not in Aladtec (so the Aladtec names page stops asking)
+  if (!cols.includes('schedule_none')) { try { await db.prepare('ALTER TABLE people ADD COLUMN schedule_none INTEGER NOT NULL DEFAULT 0').run(); } catch (e) { if (!/duplicate/i.test(String(e.message))) throw e; } }
   schemaReady.add(db);
 }
 
@@ -647,13 +649,29 @@ async function tbLoadBook(db, bookId) {
   return { book, rows };
 }
 
+// The CPR/AED card expiry (P3-04 field cprexp). Warn from 60 days before; "expired" after the date.
+const TB_CPR_WARN_DAYS = 60;
+function tbParseDate(v) {
+  const s = String(v || '').trim(); let m;
+  if ((m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/))) return m[1] + '-' + m[2].padStart(2, '0') + '-' + m[3].padStart(2, '0');
+  if ((m = s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2}|\d{4})$/))) { const y = m[3].length === 2 ? '20' + m[3] : m[3]; return y + '-' + m[1].padStart(2, '0') + '-' + m[2].padStart(2, '0'); }
+  return null;
+}
+function tbCpr(s) {
+  const r = s.rec('P3-04'); const f = r && r.fields && r.fields.cprexp && r.fields.cprexp.data.v;
+  if (!f) return null;
+  const d = tbParseDate(f); if (!d || isNaN(Date.parse(d + 'T12:00:00Z'))) return { raw: String(f).slice(0, 40), date: null, days: null, state: 'unreadable' };
+  const days = Math.round((Date.parse(d + 'T12:00:00Z') - Date.parse(pacDate(Date.now()) + 'T12:00:00Z')) / 86400000);
+  return { date: d, days, state: days < 0 ? 'expired' : days <= TB_CPR_WARN_DAYS ? 'soon' : 'ok' };
+}
 function tbBookSummary(book, person, s) {
   const pr = s.progress();
   return { book_id: book.book_id, person_id: book.person_id, name: person ? person.display_name : '?', member_number: person ? person.member_number : null, shift: person ? person.shift : null,
     archived: !!book.archived_at, percent: pr.percent, approved: pr.approved, total: pr.total, signed: pr.signed, tasks: pr.tasks, checked: pr.checked, items: pr.items,
     phase: (pr.phases.find(p => p.unlocked && !p.done) || pr.phases[pr.phases.length - 1]).key,
     advance: pr.phases.filter(p => p.advance).map(p => ({ phase: p.key, missing: p.missing.length })),
-    review: TB.phases.flatMap(p => p.tasks).filter(t => s.status(t) === 'review').map(t => t.id) };
+    review: TB.phases.flatMap(p => p.tasks).filter(t => s.status(t) === 'review').map(t => t.id),
+    cpr: tbCpr(s) };
 }
 
 // The wall TV: counts only, no names (README §4 item 6: names are off until the Chief turns them on).
@@ -729,7 +747,7 @@ async function taskbookRoute(request, env, db, path, m, me, actor, tok) {
       await ensureDrills(db);
       const dh = await db.prepare("SELECT SUM(CAST(hours_credited AS REAL)) AS n FROM drills_attendance WHERE person_id = ? AND status = 'present' AND voided_at IS NULL").bind(book.person_id).first();
       const hours = Object.assign(s.hours(), { drills: (Math.round(((dh && dh.n) || 0) * 100) / 100).toFixed(2) });
-      return json(request, 200, { book, person, mentor: mentor ? mentor.display_name : null, version: TB.version, progress: s.progress(), hours, tasks,
+      return json(request, 200, { book, person, mentor: mentor ? mentor.display_name : null, version: TB.version, progress: s.progress(), hours, tasks, cpr: tbCpr(s),
         me: { level: lvl, levelName: TB_LVNAME[lvl] || null, own, canManage: manage, initials: tbInitials(me.display_name), name: me.display_name } });
     }
 
@@ -1114,7 +1132,7 @@ async function schedPull(env, db, opts) {
   } catch (e) { return fail(e && e.name === 'TimeoutError' ? 'timed out' : (e && e.message) || 'error'); }
 }
 
-async function scheduleRoute(request, env, db, path, m, me, tok) {
+async function scheduleRoute(request, env, db, path, m, me, tok, actor) {
   await ensureSchedule(db);
   if (path === '/api/schedule/v1/days' && m === 'GET') {
     let v = await db.prepare('SELECT * FROM schedule_view WHERE id = 1').first();
@@ -1141,6 +1159,44 @@ async function scheduleRoute(request, env, db, path, m, me, tok) {
     }
     const ageH = (Date.now() - schedGenMs(v.generated_at)) / 36e5;
     return json(request, 200, { ready: true, generated_at: v.generated_at, stale: ageH > 24, pull_failed: !!(st && st.last_error), today, units: Object.fromEntries(SCHED_UNITS.map(k => [k, data.units[k].name])), order: SCHED_UNITS, days, linked: !!myName, range: { first: Object.keys(data.days).sort()[0], last: Object.keys(data.days).sort().pop() } });
+  }
+  // Administrators: match people to their Aladtec names. The list of names comes from the saved schedule
+  // (fire rigs and district time off only); a name that is not in the list can be typed.
+  if (path === '/api/schedule/v1/names' && m === 'GET') {
+    if (!me.admin || tok.shared) return say(request, 403, 'Only an administrator can do this.');
+    const v = await db.prepare('SELECT data FROM schedule_view WHERE id = 1').first();
+    const names = new Map();
+    if (v) { const d = JSON.parse(v.data); for (const day of Object.values(d.days)) { for (const rows of Object.values(day.units)) rows.forEach(r => names.set(schedName(r[1]), r[1])); day.off.forEach(o => names.set(schedName(o[0]), o[0])); } }
+    const list = [...names.values()].sort((a, b) => a.localeCompare(b));
+    const ps = (await db.prepare("SELECT person_id, display_name, schedule_name, schedule_none, updated_at FROM people WHERE status != 'archived' ORDER BY display_name COLLATE NOCASE").all()).results || [];
+    const parts = n => schedName(n).split(' ');
+    const suggest = p => {
+      const k = schedName(p.display_name); if (names.has(k)) return { name: names.get(k), how: 'same' };
+      const [f, ...rest] = parts(p.display_name); const l = rest.pop(); if (!f || !l) return null;
+      const close = list.filter(n => { const q = parts(n); return q[q.length - 1] === l && q[0] && (q[0].startsWith(f.slice(0, 2)) || f.startsWith(q[0].slice(0, 2))); });
+      return close.length === 1 ? { name: close[0], how: 'close' } : null;
+    };
+    return json(request, 200, { ready: !!v, names: list, people: ps.map(p => ({ person_id: p.person_id, name: p.display_name, schedule_name: p.schedule_name || null, none: !!p.schedule_none, updated_at: p.updated_at,
+      suggest: p.schedule_name || p.schedule_none ? null : suggest(p) })) });
+  }
+  if (path === '/api/schedule/v1/names' && m === 'POST') {
+    if (!me.admin || tok.shared) return say(request, 403, 'Only an administrator can do this.');
+    const b = await readBody(request);
+    const list = Array.isArray(b.matches) ? b.matches.slice(0, 300) : [];
+    if (!list.length) return say(request, 400, 'Nothing to save.');
+    const t = nowIso(), stmts = []; let n = 0;
+    for (const x of list) {
+      const p = await db.prepare('SELECT person_id, schedule_name, schedule_none, updated_at FROM people WHERE person_id = ?').bind(String(x.person_id || '')).first();
+      if (!p) return say(request, 404, 'A person on the list is not in the app.');
+      if (x.updated_at && x.updated_at !== p.updated_at) return say(request, 409, 'Someone else changed a person on this list. Look again, then save.');
+      const none = x.none === true, name = none ? null : (clean(x.schedule_name, 80) || null);
+      if (!none && !name) continue;
+      stmts.push(db.prepare('UPDATE people SET schedule_name = ?, schedule_none = ?, updated_at = ? WHERE person_id = ?').bind(name, none ? 1 : 0, t, p.person_id),
+        auditStmt(db, actor, 'core', 'people', p.person_id, 'core.person.schedule_name', { schedule_name: p.schedule_name, schedule_none: p.schedule_none }, { schedule_name: name, schedule_none: none ? 1 : 0 }));
+      n++;
+    }
+    if (stmts.length) await db.batch(stmts);
+    return json(request, 200, { ok: true, saved: n });
   }
   if (path === '/api/schedule/v1/mine' && m === 'GET') {
     let r = await db.prepare('SELECT * FROM schedule_mine WHERE person_id = ?').bind(me.person_id).first();
@@ -1474,7 +1530,7 @@ async function route(request, env, url) {
   if (path.startsWith('/api/drills/v1/tv/') && m === 'GET') return drillsTv(request, db, path);
   if (path === '/api/taskbook/v1/tv/crew-progress' && m === 'GET') return taskbookTv(request, db);
 
-  const isAdminRoute = (/^\/api\/core\/v1\/(people|signins|export)/.test(path) && !(path === '/api/core/v1/people' && m === 'GET')) || /^\/api\/msg\/v1\/(send|people|archive|msg\/m_[a-z0-9]+\/nudge)$/.test(path);
+  const isAdminRoute = (/^\/api\/core\/v1\/(people|signins|export)/.test(path) && !(path === '/api/core/v1/people' && m === 'GET')) || /^\/api\/msg\/v1\/(send|people|archive|msg\/m_[a-z0-9]+\/nudge)$/.test(path) || path === '/api/schedule/v1/names';
   // A shared station computer may only: say who is signed in, and take attendance.
   const sharedOk = (path === '/api/core/v1/me' && m === 'GET') || (path === '/api/drills/v1/roll' && m === 'GET') || (path === '/api/drills/v1/attendance' && m === 'POST') || (path === '/api/drills/v1/sessions' && m === 'GET');
   const tok = await verifyToken(request, env, isAdminRoute ? { maxAuthAgeDays: 30 } : { allowShared: sharedOk });
@@ -1495,7 +1551,7 @@ async function route(request, env, url) {
 
   if (path.startsWith('/api/drills/v1/')) return drillsRoute(request, env, db, path, m, me, actor, R, tok);
   if (path.startsWith('/api/taskbook/v1/')) return taskbookRoute(request, env, db, path, m, me, actor, tok);
-  if (path.startsWith('/api/schedule/v1/')) return scheduleRoute(request, env, db, path, m, me, tok);
+  if (path.startsWith('/api/schedule/v1/')) return scheduleRoute(request, env, db, path, m, me, tok, actor);
   if (path.startsWith('/api/msg/v1/')) return messagesRoute(request, env, db, path, m, me, actor, tok, isAdmin);
 
   // The people list: officers see everyone; nobody else sees this list.
