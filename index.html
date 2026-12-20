@@ -131,6 +131,8 @@ button.tb-row:hover{background:var(--ground)}.tb-row:focus-visible{outline:2px s
 .tb-pill.d{background:var(--green-bg);color:var(--green)}.tb-pill.p{background:var(--amber-bg);color:var(--amber)}.tb-pill.r{background:var(--red-bg);color:var(--red)}.tb-pill.n,.tb-pill.l{background:var(--grey);color:var(--muted)}
 .tb-open{background:var(--ground);padding:6px 20px 20px 98px;border-top:1px solid var(--border)}.tb-open>p{margin:10px 0;max-width:760px;font-size:15px}
 .tb-note{color:var(--muted);font-size:14px}
+.f-pf a.f-btn{text-decoration:none;display:inline-flex;align-items:center}
+.tb-cert{display:block;max-width:100%;max-height:60vh;border-radius:8px;border:1px solid var(--border);margin:6px 0}
 .tb-sk{display:grid;grid-template-columns:30px 1fr auto;gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--border)}
 .tb-ia{display:flex;gap:10px;align-items:center;justify-content:flex-end;flex-wrap:wrap}.tb-ia .h{font:14px var(--mono);color:var(--muted);white-space:nowrap}
 .tb-pl2{padding:0 0 8px 42px;font-size:14px;color:var(--muted)}
@@ -238,7 +240,7 @@ button.tb-row:hover{background:var(--ground)}.tb-row:focus-visible{outline:2px s
 'use strict';
 // Fire District 13 Crew — the page. Every permission is checked by the Worker (fd13-api). This page only hides buttons.
 // Rules: CLAUDE.md. Words: WORDS.md. Nothing about a person is kept on the device: records live in memory only.
-const VERSION = '0.6.0';
+const VERSION = '0.6.1';
 const API = 'https://fd13-api.d-langdon.workers.dev';
 const CLIENT_ID = '3651d91e-ea1b-4f3e-9c26-21b822d27ddf';
 
@@ -1129,7 +1131,7 @@ function taskOpen(t) {
   if (t.checks) {
     const anySkill = t.skills && t.skills.some(Boolean);
     box.append(h('div', { class: 'tb-blk', text: t.certs ? 'Courses and certificates' : anySkill ? 'Skills: practice time and proficiency check-off' : 'Checklist' }));
-    if (t.certs) box.append(h('p', { class: 'tb-note', text: 'Certificate scans come in a later version. Until then, these items cannot be checked off.' }));
+    if (t.certs) box.append(h('p', { class: 'tb-note', text: 'Attach a photo or PDF of each certificate (20 MB at most). ' + (t.chiefChecks ? 'A Chief Officer checks each item off after its certificate is attached.' : '') }));
     t.checks.forEach((c, i) => {
       const ck = T.checks && T.checks[i], skill = t.skills && t.skills[i];
       const prac = (T.practice && T.practice['i' + i]) || [];
@@ -1139,7 +1141,14 @@ function taskOpen(t) {
       if (ck) acts.append(h('span', { class: 'h', text: md(ck.data.date) }), !signed && ev && lv >= t.itemLevel ? undoBtn(ck) : null);
       else if (open && !signed) {
         if (skill && (ev || own)) acts.append(h('button', { class: 'f-btn f-sec f-sm', type: 'button', text: own ? 'Log my practice' : 'Log practice', onclick: () => practicePanel(t, 'i' + i, c) }));
-        if (ev && lv >= t.itemLevel && !t.certs) acts.append(h('button', { class: 'f-btn f-sec f-sm', type: 'button', text: skill ? 'Proficient' : 'Check off', onclick: () => checkPanel(t, i, c, skill) }));
+        if (ev && lv >= t.itemLevel && (!t.chiefChecks || (T.certs && T.certs[i]))) acts.append(h('button', { class: 'f-btn f-sec f-sm', type: 'button', text: skill ? 'Proficient' : 'Check off', onclick: () => checkPanel(t, i, c, skill) }));
+      }
+      // Certificates: view, attach, remove (remove only before the item is checked off).
+      if (t.certs) {
+        const cf = T.certs && T.certs[i];
+        if (cf) acts.prepend(h('button', { class: 'f-btn f-sec f-sm', type: 'button', text: 'View certificate', onclick: () => certView(cf) }), !ck && !signed ? certRemoveBtn(cf) : null);
+        else if (open && !signed && !ck && (own || lv >= 1)) acts.prepend(certAttachBtn(t, i));
+        else if (!ck) acts.prepend(h('span', { class: 'h', text: 'No certificate yet' }));
       }
       box.append(h('div', { class: 'tb-sk' }, tbBox(ck, '', true), h('div', { text: c }), acts));
       if (prac.length && tbOpen === t.id) box.append(h('div', { class: 'tb-pl2' }, prac.map(x => h('div', {}, h('span', { class: 'tb-m', text: md(x.data.date) + ' · ' + x.data.hrs + ' hr' }), ' ' + (x.self ? 'Member (self-reported)' : x.by_name) + (x.data.note ? ' · ' + x.data.note : ''), signed ? null : undoBtn(x)))));
@@ -1206,6 +1215,43 @@ function taskOpen(t) {
   }
   box.append(sign);
   return box;
+}
+
+// ----- certificates (files are fetched with the sign-in token, never by a public link)
+function certAttachBtn(t, i) {
+  const inp = h('input', { type: 'file', accept: 'image/*,application/pdf', hidden: true, onchange: async () => {
+    const f = inp.files && inp.files[0]; if (!f) return;
+    if (f.size > 20 * 1024 * 1024) { toast('The file is too big. The limit is 20 MB.'); return; }
+    if (busy) return; busy = true; btn.disabled = true; btn.textContent = 'Uploading…';
+    try {
+      const tok = await NCEMSSignIn.getToken();
+      const r = await fetch(API + '/api/taskbook/v1/books/' + tbBook.book.book_id + '/cert?task=' + encodeURIComponent(t.id) + '&item=' + i + '&name=' + encodeURIComponent(f.name.slice(0, 80)),
+        { method: 'POST', credentials: 'omit', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/octet-stream' }, body: await f.arrayBuffer() });
+      const j = await r.json().catch(() => ({}));
+      busy = false;
+      if (r.ok) { toast('Certificate attached.'); renderBook(tbBook.book.book_id); } else { toast(j.error || 'The app did not save the file. Try again.'); btn.disabled = false; btn.textContent = 'Attach certificate'; }
+    } catch (e) { busy = false; toast('The file did not upload. Try again.'); btn.disabled = false; btn.textContent = 'Attach certificate'; }
+  } });
+  const btn = h('button', { class: 'f-btn f-pri f-sm', type: 'button', text: 'Attach certificate', onclick: () => inp.click() });
+  return h('span', {}, btn, inp);
+}
+function certRemoveBtn(cf) {
+  const me = tbBook.me;
+  if (!(cf.by === S.me.person_id || (!me.own && me.level >= 2))) return null;
+  return h('button', { class: 'f-btn f-txt f-sm', type: 'button', text: 'Remove', onclick: () => voidPanel(cf) });
+}
+async function certView(cf) {
+  try {
+    const tok = await NCEMSSignIn.getToken();
+    const r = await fetch(API + '/api/taskbook/v1/books/' + tbBook.book.book_id + '/file?entry=' + cf.id, { credentials: 'omit', headers: { Authorization: 'Bearer ' + tok } });
+    if (!r.ok) { const j = await r.json().catch(() => ({})); toast(j.error || 'The app did not get the file.'); return; }
+    const blob = await r.blob(), url = URL.createObjectURL(blob);
+    const isPdf = cf.data.type === 'application/pdf';
+    const body = h('div', {}, isPdf ? h('p', { class: 'tb-note', text: 'This certificate is a PDF.' }) : h('img', { class: 'tb-cert', src: url, alt: 'Certificate' }),
+      h('p', { class: 'tb-note', text: 'Attached by ' + cf.by_name + ' · ' + when(cf.at) + ' · ' + Math.max(1, Math.round(cf.data.size / 1024)) + ' KB' }));
+    panel('Certificate', cf.data.name || '', body, [h('a', { class: 'f-btn f-pri', href: url, target: '_blank', rel: 'noopener', text: isPdf ? 'Open the PDF' : 'Open full size' })]);
+    setTimeout(() => URL.revokeObjectURL(url), 10 * 60 * 1000);
+  } catch (e) { toast('The app did not get the file.'); }
 }
 
 // ----- writes

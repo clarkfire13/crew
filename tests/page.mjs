@@ -2,7 +2,7 @@
 // The shared sign-in is replaced by a stand-in that hands out test tokens. Needs puppeteer-core and Chrome.
 // Run: node tests/page.mjs   (screenshots go to tests/out/)
 import puppeteer from 'puppeteer-core';
-import { readFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { webcrypto as crypto } from 'node:crypto';
 import path from 'node:path';
@@ -23,7 +23,8 @@ const SCHED_FEED = (() => { const days = {}; const names = [['Tenant, Lee', 'Val
   return { meta: { generated_at: '2027-03-31 16:00', units: { E51: { name: 'Engine 51', seats: [{ seat_id: 'E51.LT', label: 'Fire Lieutenant' }, { seat_id: 'E51.V1', label: 'Volunteer 1' }, { seat_id: 'E51.V2', label: 'Volunteer 2' }] }, E52: { name: 'Engine 52', seats: [{ seat_id: 'E52.V1', label: 'Volunteer 1' }] }, E50: { name: 'Engine 50', seats: [] }, M52: { name: 'Medic 52', seats: [{ seat_id: 'M52.C1', label: 'Paramedic' }] } } }, days }; })();
 const SCHED = { fetch: async (url, init = {}) => { const u = new URL(url); if (u.pathname === '/health') return new Response(JSON.stringify({ generated_at: '2027-03-31 16:00' }));
   if (u.pathname === '/schedule.json' && (init.headers || {})['X-API-Key'] === 'k') return new Response(JSON.stringify(SCHED_FEED)); return new Response('no', { status: 401 }); } };
-const env = { SCHED, SCHED_API_KEY: 'k', DB: makeD1(), ADMIN_OIDS: 'oid-admin', ID: { fetch: async () => new Response(JSON.stringify({ keys: [{ kty: 'EC', crv: 'P-256', kid: 'k1', x: pub.x, y: pub.y }] })) } };
+const R2 = new Map(); const FILES = { put: async (k, v, o) => { R2.set(k, new Uint8Array(v)); }, get: async k => R2.has(k) ? { body: R2.get(k) } : null };
+const env = { FILES, SCHED, SCHED_API_KEY: 'k', DB: makeD1(), ADMIN_OIDS: 'oid-admin', ID: { fetch: async () => new Response(JSON.stringify({ keys: [{ kty: 'EC', crv: 'P-256', kid: 'k1', x: pub.x, y: pub.y }] })) } };
 const b64u = b => Buffer.from(b).toString('base64url');
 async function token(who) { const now = Math.floor(Date.now() / 1000); const d = b64u(JSON.stringify({ alg: 'ES256', kid: 'k1' })) + '.' + b64u(JSON.stringify(Object.assign({ iss: 'ncems-id', aud: 'fd13', iat: now, exp: now + 3600, auth_time: now }, who)));
   return d + '.' + b64u(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, kp.privateKey, new TextEncoder().encode(d))); }
@@ -50,7 +51,7 @@ async function open(whoKey, hash, width = 1440, height = 900, dark = false) {
     try {
       if (u.host === 'fd13-api.d-langdon.workers.dev') {
         const hd = Object.assign({}, req.headers(), { origin: 'https://crew.clarkfire13.org' });
-        const r = await worker.fetch(new Request(req.url(), { method: req.method(), headers: hd, body: ['GET', 'HEAD'].includes(req.method()) ? undefined : req.postData() }), env);
+        const r = await worker.fetch(new Request(req.url(), { method: req.method(), headers: hd, body: ['GET', 'HEAD'].includes(req.method()) ? undefined : (req.postData() ?? (req.hasPostData && req.hasPostData() ? await req.fetchPostData() : undefined)) }), env);
         const h = {}; r.headers.forEach((v, k) => h[k] = v); return req.respond({ status: r.status, headers: h, body: Buffer.from(await r.arrayBuffer()) });
       }
       if (u.host === 'crew.clarkfire13.org') {
@@ -284,6 +285,25 @@ await test('Messages: a phone shows 5 buttons at the bottom; People is on the Mo
   const p = await open('admin', '#/schedule', 393, 852); await wait(300);
   const n = await p.$$eval('#f-bar .f-ri', a => a.map(x => x.textContent.replace(/\d+$/, '').trim())); ok(n.join(',') === 'Schedule,Messages,Drills,Task book,More', n.join(','));
   await p.goto('https://crew.clarkfire13.org/#/settings'); await wait(500); ok((await text(p)).includes('People'), 'People not on More'); await p.close();
+});
+
+await test('Task book: a member attaches a certificate photo; a Chief Officer views it and checks the item off', async () => {
+  const cat = JSON.parse(readFileSync(ROOT + '/taskbook-catalog.json', 'utf8')); const all = cat.phases.flatMap(p => p.tasks.map(t => Object.assign({ pk: p.key }, t)));
+  const e = (who, b) => wcall('POST', '/api/taskbook/v1/books/' + BOOK + '/entry', who, b);
+  const fin = async id => { const t = all.find(x => x.id === id); if (t.checks) for (let i = 0; i < t.checks.length; i++) await e('to', { kind: 'check', task: id, item: i }); const r = await e('to', { kind: 'signoff', task: id, quick: true }); if (r.s !== 200 && !/already|signed off/i.test(JSON.stringify(r.j))) throw new Error(id + JSON.stringify(r.j)); };
+  for (const k of ['P1', 'P2']) { for (const t of all.filter(x => x.pk === k && !x.phase)) await fin(t.id); await fin(k + '-SO'); }
+  const p = await open('di', '#/taskbook', 393, 852); await wait(400);
+  await clickText(p, '.f-sw button', 'Three'); await wait(300); await (await p.$('#tb-P3-04')).click(); await wait(400);
+  const [chooser] = await Promise.all([p.waitForFileChooser(), clickText(p, '.tb-sk button', 'Attach certificate')]);
+  writeFileSync('/tmp/fd13-card.pdf', '%PDF-1.4\n% made-up test certificate\n%%EOF\n'); await chooser.accept(['/tmp/fd13-card.pdf']); await wait(1200);
+  ok(env.DB.raw.prepare("SELECT COUNT(*) n FROM taskbook_entry WHERE kind = 'cert' AND voided_at IS NULL").get().n === 1, 'not attached');
+  await p.screenshot({ path: ROOT + '/tests/out/tb-cert-phone.png', fullPage: true }); await p.close();
+  const q = await open('to', '#/taskbook/' + BOOK, 1440, 1000); await wait(400); await clickText(q, '.f-sw button', 'Phase Three'); await wait(300); await (await q.$('#tb-P3-04')).click(); await wait(400);
+  ok(await clickText(q, '.tb-sk button', 'View certificate'), 'no View button'); await wait(800);
+  ok((await q.evaluate(() => document.getElementById('f-layer').textContent)).includes('This certificate is a PDF'), 'viewer not shown'); await q.screenshot({ path: ROOT + '/tests/out/tb-cert-view.png' });
+  await q.keyboard.press('Escape'); await wait(200);
+  ok(await clickText(q, '.tb-sk button', 'Check off'), 'no Check off button'); await wait(300); await (await q.$$('.f-pf button'))[0].click(); await wait(700);
+  ok(env.DB.raw.prepare("SELECT COUNT(*) n FROM taskbook_entry WHERE kind = 'check' AND task_id = 'P3-04' AND voided_at IS NULL").get().n === 1, 'not checked'); await q.close();
 });
 await test('The page has no script errors', async () => { ok(!errors.length, errors.join('\n')); });
 await b.close();

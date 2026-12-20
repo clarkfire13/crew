@@ -16,7 +16,7 @@
 //
 // No secrets are in this file. ADMIN_OIDS (a Cloudflare variable) names the first administrator(s).
 
-const VERSION = '0.6.0';
+const VERSION = '0.6.1';
 const APP = 'fd13';
 const ORIGINS = ['https://crew.clarkfire13.org'];
 const LEVELS = ['basic', 'super', 'chief'];
@@ -469,6 +469,19 @@ const TB_GATE = { P2: 'P1', P3: 'P2', P4: 'P3', FIN: 'P3' };
 const TB_NEXT = { P1: 'P2', P2: 'P3', P3: 'FIN' };
 const TB_KINDS = ['inst', 'att', 'practice', 'check', 'signoff', 'field', 'logrow', 'comment', 'ack', 'advance', 'advclear'];
 const tbReady = new WeakSet();
+const TB_CERT_MAX = 20 * 1024 * 1024;
+const TB_EXT = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/heic': 'heic' };
+// The file type comes from the file's first bytes, never from the name or what the phone says.
+function tbFileType(b) {
+  const s = (i, n) => String.fromCharCode(...b.slice(i, i + n));
+  if (s(0, 5) === '%PDF-') return 'application/pdf';
+  if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'image/jpeg';
+  if (b[0] === 0x89 && s(1, 3) === 'PNG') return 'image/png';
+  if (s(0, 4) === 'RIFF' && s(8, 4) === 'WEBP') return 'image/webp';
+  if (s(4, 4) === 'ftyp' && /^(heic|heix|hevc|mif1|msf1)$/.test(s(8, 4))) return 'image/heic';
+  return null;
+}
+
 
 const TB = (() => {
   const phases = TB_CATALOG.phases.map(p => ({ key: p.key, name: p.name, tasks: p.tasks.map(t => Object.assign({}, t, { phase_key: p.key })) }));
@@ -531,7 +544,8 @@ async function ensureTaskbook(db) {
       voided_at TEXT, voided_by TEXT, voided_by_name TEXT, void_reason TEXT)`),
     db.prepare(`CREATE INDEX IF NOT EXISTS taskbook_entry_book ON taskbook_entry(book_id, task_id)`),
     // Only one live check per item, one live sign-off per task, one live member initial per task.
-    db.prepare(`CREATE UNIQUE INDEX IF NOT EXISTS taskbook_entry_one_live ON taskbook_entry(book_id, task_id, kind, item) WHERE voided_at IS NULL AND kind IN ('check','signoff','ack')`)
+    db.prepare(`CREATE UNIQUE INDEX IF NOT EXISTS taskbook_entry_one_live ON taskbook_entry(book_id, task_id, kind, item) WHERE voided_at IS NULL AND kind IN ('check','signoff','ack')`),
+    db.prepare(`CREATE UNIQUE INDEX IF NOT EXISTS taskbook_entry_one_cert ON taskbook_entry(book_id, task_id, kind, item) WHERE voided_at IS NULL AND kind = 'cert'`)
   ]);
   tbReady.add(db);
 }
@@ -539,7 +553,7 @@ async function ensureTaskbook(db) {
 // Fold the rows of one book into the state of each task.
 function tbFold(rows) {
   const st = {}; const adv = {};
-  const get = id => st[id] || (st[id] = { inst: [], att: [], practice: {}, checks: {}, signoff: null, fields: {}, log: [], comments: [], ack: null });
+  const get = id => st[id] || (st[id] = { inst: [], att: [], practice: {}, checks: {}, signoff: null, fields: {}, log: [], comments: [], ack: null, certs: {} });
   for (const r of rows) {
     if (r.voided_at) continue;
     const d = JSON.parse(r.data || '{}');
@@ -555,6 +569,7 @@ function tbFold(rows) {
     else if (r.kind === 'logrow') s.log.push(e);
     else if (r.kind === 'comment') s.comments.push(e);
     else if (r.kind === 'ack') s.ack = e;
+    else if (r.kind === 'cert') s.certs[r.item] = e;   // a scanned certificate for one item (the file is in R2)
   }
   return { st, adv };
 }
@@ -738,6 +753,50 @@ async function taskbookRoute(request, env, db, path, m, me, actor, tok) {
       return json(request, 200, { book: Object.assign({}, book, f, { updated_at: t }) });
     }
 
+    // Attach a scanned certificate to one item (P3-04, P3-06). The member or an evaluator may attach.
+    // The file goes to R2 (private bucket); the record keeps only its key, type, size and fingerprint.
+    if (sub === '/cert' && m === 'POST') {
+      if (!env.FILES) return say(request, 503, 'Certificate storage is not set up yet.');
+      if (book.archived_at) return say(request, 400, 'This task book is archived. Restore it first.');
+      if (!own && lvl < 1) return say(request, 403, 'Only the member or an evaluator can attach a certificate.');
+      const q = new URL(request.url).searchParams;
+      const t = TB.byId[q.get('task') || ''], i = Number(q.get('item'));
+      if (!t || !t.certs || !t.checks || q.get('item') === null || !Number.isInteger(i) || i < 0 || i >= t.checks.length) return say(request, 400, 'This item does not take a certificate.');
+      const s = tbBookState(rows), r = s.rec(t.id) || { checks: {}, certs: {} };
+      if (!s.unlocked(t.phase_key)) return say(request, 403, 'This phase is locked.');
+      if (r.signoff || r.checks[i]) return say(request, 400, 'This item is already checked off.');
+      if (r.certs && r.certs[i]) return say(request, 409, 'This item already has a certificate. Remove it first.');
+      const len = Number(request.headers.get('content-length') || 0);
+      if (len > TB_CERT_MAX) return say(request, 413, 'The file is too big. The limit is 20 MB.');
+      const buf = new Uint8Array(await request.arrayBuffer());
+      if (!buf.length) return say(request, 400, 'The file is empty.');
+      if (buf.length > TB_CERT_MAX) return say(request, 413, 'The file is too big. The limit is 20 MB.');
+      const type = tbFileType(buf);
+      if (!type) return say(request, 415, 'Attach a photo (JPEG, PNG, HEIC or WebP) or a PDF.');
+      const sha = b64u(await crypto.subtle.digest('SHA-256', buf));
+      const key = 'taskbook/' + book.book_id + '/' + t.id + '/' + newId().slice(2) + '.' + TB_EXT[type];
+      await env.FILES.put(key, buf, { httpMetadata: { contentType: type } });
+      const name = (clean(q.get('name'), 80) || 'certificate').replace(/[^A-Za-z0-9 ._()-]/g, '_');
+      const data = { key, type, size: buf.length, sha256: sha, name };
+      try {
+        await db.batch([db.prepare('INSERT INTO taskbook_entry (book_id, task_id, kind, item, data, by_person, by_name, by_level, self, at) VALUES (?,?,?,?,?,?,?,?,?,?)')
+          .bind(book.book_id, t.id, 'cert', String(i), JSON.stringify(data), me.person_id, me.display_name, lvl, own ? 1 : 0, nowIso()),
+          auditStmt(db, actor, 'taskbook', 'taskbook_entry', book.book_id + '/' + t.id, 'taskbook.cert.attached', null, { task: t.id, item: i, type, size: buf.length, sha256: sha })]);
+      } catch (e) { if (/UNIQUE/i.test(String(e.message))) return say(request, 409, 'Someone else attached a certificate first. Look again.'); throw e; }
+      return json(request, 200, { ok: true });
+    }
+    // View a certificate: only people who may see this book. The file is never public.
+    if (sub === '/file' && m === 'GET') {
+      if (!env.FILES) return say(request, 503, 'Certificate storage is not set up yet.');
+      const row = rows.find(r => r.id === Number(new URL(request.url).searchParams.get('entry')) && r.kind === 'cert');
+      if (!row) return say(request, 404, 'This certificate is not in the task book.');
+      const d = JSON.parse(row.data);
+      const obj = await env.FILES.get(d.key);
+      if (!obj) return say(request, 404, 'The file is missing from storage.');
+      return new Response(obj.body, { status: 200, headers: Object.assign({ 'Content-Type': TB_EXT[d.type] ? d.type : 'application/octet-stream', 'Content-Disposition': 'inline; filename="certificate.' + (TB_EXT[d.type] || 'bin') + '"',
+        'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "sandbox; default-src 'none'; img-src 'self'; style-src 'unsafe-inline'" }, cors(request)) });
+    }
+
     // Write one record.
     if (sub === '/entry' && m === 'POST') {
       if (book.archived_at) return say(request, 400, 'This task book is archived. Restore it first.');
@@ -898,6 +957,11 @@ function tbNeedText(l) { return l === 1 ? 'listed evaluator' : l === 2 ? 'Shift 
 function tbCheckVoid({ row, t, s, lvl, own, me }) {
   if (row.kind === 'ack') return own ? null : 'Only the member can undo their own initials.';
   if (row.kind === 'advance') return (row.by_person === me.person_id || (!own && lvl >= 2)) ? null : 'Only the person who asked, a Shift Supervisor or a Chief Officer can undo this.';
+  // A certificate can be removed only before its item is checked off: by the person who attached it, or a Shift Supervisor or higher.
+  if (row.kind === 'cert') {
+    if (s.signed(t.id) || (s.rec(t.id) && s.rec(t.id).checks[row.item])) return 'This item is checked off. The certificate stays.';
+    return (row.by_person === me.person_id || (!own && lvl >= 2)) ? null : 'Only the person who attached it, a Shift Supervisor or a Chief Officer can remove it.';
+  }
   // A member may undo their own self-reported practice and their own response-log rows, until the task is signed.
   if (own && row.by_person === me.person_id && (row.kind === 'practice' || row.kind === 'logrow')) return (t && s.signed(t.id)) ? 'This task is signed off. Ask an evaluator.' : null;
   if (own) return 'You cannot undo evaluations in your own task book.';
