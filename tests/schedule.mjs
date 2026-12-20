@@ -28,7 +28,8 @@ const KEY = 'test-key-123';
 let feedGen = '2027-03-31 16:00', feedBody = null, calls = [], healthStatus = 200, schedStatus = 200, schedHeaders = {};
 function feed() {
   const day = (date, extra) => Object.assign({ dow: 'Wed', shift: 'B', units: {
-    E51: [ { seat_id: 'E51.LT', slot: 'Fire Lieutenant', person: 'Tenant, Lee', start: '07:30', end: '07:30', status: 'filled', origin: 'rotation', deviation: 'ok', notes: 'SECRET-NOTE' },
+    E51: [ { seat_id: 'E51.CHIEF52', slot: 'Chief 52', person: 'Cal Chief', start: '07:30', end: '17:30', status: 'filled', origin: 'rotation' },
+           { seat_id: 'E51.LT', slot: 'Fire Lieutenant', person: 'Tenant, Lee', start: '07:30', end: '07:30', status: 'filled', origin: 'rotation', deviation: 'ok', notes: 'SECRET-NOTE' },
            { seat_id: 'E51.V1', slot: 'Volunteer 1', person: 'Val Volunteer', start: '07:30', end: '19:30', status: 'filled', origin: 'trade', deviation: 'trade', detail: 'x' },
            { seat_id: 'E51.V1', slot: 'Volunteer 1', person: 'Pat Partner', start: '19:30', end: '07:30', status: 'filled', origin: 'manual' },
            { seat_id: 'E51.EMS51', slot: 'EMS 51', person: 'Bad Row', start: '07:30', end: '07:30', status: 'filled' },
@@ -39,7 +40,7 @@ function feed() {
     time_off: [ { person: 'Nico Young', start: '07:30', end: '07:30', kind: 'Sick', reason: 'SECRET-REASON flu' }, { person: 'NCEMS Stranger', start: '07:30', end: '07:30', kind: 'Vacation', reason: 'SECRET-REASON beach' }, { person: 'Val Volunteer', kind: 'Other', reason: 'SECRET-REASON' } ],
     trades: [ { person: 'Val Volunteer', trade_for: 'Pat Partner', status: 'taken', start: '07:30', end: '19:30' }, { person: 'Someone', trade_for: 'Else', status: 'posted' } ],
     sign_ups: [ { person: 'SECRET-SIGNUP' } ] }, extra || {});
-  return { meta: { generated_at: feedGen, units: { E51: { name: 'Engine 51', seats: [{ seat_id: 'E51.LT', label: 'Fire Lieutenant' }, { seat_id: 'E51.V1', label: 'Volunteer 1' }] }, E50: { name: 'Engine 50', seats: [] }, E52: { name: 'Engine 52', seats: [] }, M52: { name: 'Medic 52', seats: [{ seat_id: 'M52.C1', label: 'Paramedic' }] } } },
+  return { meta: { generated_at: feedGen, units: { E51: { name: 'Engine 51', seats: [{ seat_id: 'E51.CHIEF52', label: 'Chief 52' }, { seat_id: 'E51.LT', label: 'Fire Lieutenant' }, { seat_id: 'E51.V1', label: 'Volunteer 1' }] }, E50: { name: 'Engine 50', seats: [] }, E52: { name: 'Engine 52', seats: [] }, M52: { name: 'Medic 52', seats: [{ seat_id: 'M52.C1', label: 'Paramedic' }] } } },
     days: { '2027-03-20': day('2027-03-20'), '2027-03-31': day('2027-03-31'), '2027-04-01': day('2027-04-01', { dow: 'Thu', shift: 'C' }), '2027-04-02': day('2027-04-02', { units: { E51: [ { seat_id: 'E51.LT', person: 'Pat Partner', start: '07:30', end: '07:30', status: 'filled' } ], E50: [], E52: [] } }) },
     requests: { pending: [ { person: 'SECRET-REQUEST' } ] }, hours: { people: { 'Lee Tenant': { secret: 'SECRET-HOURS' } } } };
 }
@@ -101,7 +102,7 @@ test('A seat with 2 rows shows 2 lines with hours; a trade shows whose shift it 
   await runTimer();
   const r = await call('GET', '/api/schedule/v1/days?from=2027-03-31&n=1', U.vol); const e51 = r.j.days[0].units.E51;
   const v1 = e51.filter(x => x.seat === 'E51.V1'); eq(v1.length, 2); eq(v1[0].start + '-' + v1[0].end, '07:30-19:30'); eq(v1[0].trade, true); eq(v1[0].trade_for, 'Pat Partner');
-  eq(e51.find(x => x.seat === 'E51.LT').label, 'Fire Lieutenant'); eq(r.j.days[0].units.E50.length, 0, 'an open seat is not a person'); eq(r.j.days[0].e51.people, 3);
+  eq(e51.find(x => x.seat === 'E51.LT').label, 'Fire Lieutenant'); eq(r.j.days[0].units.E50.length, 0, 'an open seat is not a person'); eq(r.j.days[0].e51.people, 3, 'Chief 52 counted'); ok(e51.some(x => x.label === 'Chief 52'), 'Chief 52 not shown');
 });
 test('Time off shows the kind only, and only for people of this district', async () => {
   await runTimer();

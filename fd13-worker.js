@@ -16,7 +16,7 @@
 //
 // No secrets are in this file. ADMIN_OIDS (a Cloudflare variable) names the first administrator(s).
 
-const VERSION = '0.5.0';
+const VERSION = '0.5.1';
 const APP = 'fd13';
 const ORIGINS = ['https://crew.clarkfire13.org'];
 const LEVELS = ['basic', 'super', 'chief'];
@@ -1070,7 +1070,8 @@ async function scheduleRoute(request, env, db, path, m, me, tok) {
       if (!day) { days.push({ date: k, missing: true }); continue; }
       const units = {};
       for (const un of SCHED_UNITS) units[un] = (day.units[un] || []).map(r => ({ seat: r[0], label: (data.units[un].seats || {})[r[0]] || r[0], person: r[1], start: r[2], end: r[3], trade: r[4] === 'trade', trade_for: r[5] || null, you: !!myName && schedName(r[1]) === myName }));
-      const e51 = new Set(units.E51.map(r => schedName(r.person))).size;
+      // Chief 52 rides on the Engine 51 list but does not count toward the minimum crew (Derek).
+      const e51 = new Set(units.E51.filter(r => !/chief/i.test(r.label) && !/chief|c52/i.test(r.seat)).map(r => schedName(r.person))).size;
       days.push({ date: k, dow: day.dow, shift: day.shift, units, off: day.off.map(o => ({ person: o[0], start: o[1], end: o[2], kind: o[3], you: !!myName && schedName(o[0]) === myName })), e51: { people: e51, min: SCHED_E51_MIN } });
     }
     const ageH = (Date.now() - schedGenMs(v.generated_at)) / 36e5;
