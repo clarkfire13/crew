@@ -380,6 +380,14 @@ await test('Month view: crew names per day, "You", open-shift chips; a list on a
   const v = await open('vol', '#/schedule/month', 393, 852); await wait(600); await (await v.$('button[aria-label="Month after"]')).click(); await wait(600);
   ok(await v.$('.sc-ag'), 'no phone list'); ok((await text(v)).includes('You'), 'no You'); await v.screenshot({ path: ROOT + '/tests/out/shift-month-phone.png', fullPage: true }); await v.close();
   const d = await open('admin', '#/schedule/month', 1440, 1000, true); await wait(600); await (await d.$('button[aria-label="Month after"]')).click(); await wait(600); await d.screenshot({ path: ROOT + '/tests/out/shift-month-dark.png' }); await d.close();
+  // An Engine 51 short day: an administrator taps the chip and gets the post panel for that date; staff open the day.
+  const v0 = env.DB.raw.prepare('SELECT data FROM schedule_view WHERE id = 1').get(); const vd = JSON.parse(v0.data); vd.days['2027-04-06'].units.E51 = vd.days['2027-04-06'].units.E51.slice(0, 1);
+  env.DB.raw.prepare('UPDATE schedule_view SET data = ? WHERE id = 1').run(JSON.stringify(vd));
+  const x = await open('admin', '#/schedule/month', 1440, 1000); await wait(600); await (await x.$('button[aria-label="Month after"]')).click(); await wait(600);
+  const sc = await x.$('.sc-mgrid button.sc-chip.short'); ok(sc, 'no short chip button'); await sc.click(); await wait(400);
+  ok((await text(x)).includes('Post an open shift'), 'no post panel'); eq2(await x.$eval('input[name=date]', e => e.value), '2027-04-06'); await x.screenshot({ path: ROOT + '/tests/out/shift-short-post.png' }); await x.close();
+  const y = await open('vol', '#/schedule/month', 1440, 1000); await wait(600); await (await y.$('button[aria-label="Month after"]')).click(); await wait(600);
+  await (await y.$('.sc-mgrid button.sc-chip.short')).click(); await wait(800); ok(!(await text(y)).includes('Post an open shift'), 'staff got the post panel'); ok((await y.evaluate(() => location.hash)) === '#/schedule', 'staff did not open the day'); await y.close();
   const w = await open('vol', '#/schedule/shifts'); await wait(400); ok(!(await text(w)).includes('To do in Aladtec') && (await text(w)).includes('Only an administrator'), 'staff saw admin page'); await w.close();
 });
 await test('The page has no script errors', async () => { ok(!errors.length, errors.join('\n')); });
