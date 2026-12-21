@@ -1,0 +1,37 @@
+# Runs every test on each push and pull request. A red X on GitHub means a test failed: fix it before you do anything else.
+name: tests
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install the test browser driver
+        run: npm install --no-save puppeteer-core@26.2.0
+      - name: Worker tests
+        run: |
+          node tests/run.mjs
+          node tests/drills.mjs
+          node tests/taskbook.mjs
+          node tests/schedule.mjs
+          node tests/messages.mjs
+          node tests/shifts.mjs
+      - name: Page tests (real page in headless Chrome)
+        run: node tests/page.mjs
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+      - name: Keep the page test pictures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: page-pictures
+          path: tests/out/
+          retention-days: 7
