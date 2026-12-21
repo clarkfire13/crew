@@ -21,7 +21,10 @@ These are the rules that you must never break.
 2. Add a test for each new rule. Write it as a sentence. Include the hostile cases: wrong person, wrong role, another person's record, a replayed request, two taps at once.
 3. Increase `VERSION` in `fd13-worker.js` and in `index.html` for each release.
 4. A push to `main` updates the live app (GitHub Pages) and the live Worker (Cloudflare Workers Builds).
-5. Add a row to the security register (`FD13_App_Security.md`, in Derek's Operations folder) for each release.
+5. Add a row to the security register (`FD13_App_Security.md`, in Derek's Operations folder) for each release. If you cannot reach that folder, put a `Security:` paragraph in the commit message instead (what changed for sign-in, data, permissions or public pages, or "no security change"). Derek copies it to the register.
+6. GitHub runs every test again after each push (`.github/workflows/tests.yml`). Check the result. A red X means the live app may be broken: fix it first.
+7. Ask the person "Should I push this to GitHub?" and wait for a yes before every push. Never force-push. Never change `.github/`, `workers/api/wrangler.jsonc` or `signin/` without Derek.
+8. Things that need Cloudflare (a new secret, a new storage bucket, a new binding, a cron change, the web address) go to Derek. Write him a short note that says exactly what is needed and why. Do not ask for Cloudflare access or a Cloudflare key.
 
 ## Design and words
 1. Show a picture of each new screen and get a yes before you write its code.

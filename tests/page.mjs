@@ -37,7 +37,7 @@ const FAKE_SIGNIN = who => `window.NCEMSSignIn={_c:null,_live:false,_w:[],init(o
   getToken(){return this._live?Promise.resolve('__TOKEN__'):new Promise(r=>this._w.push(r))},setTheme(){},lock(){this._c.onLocked()},signOut(){this._c.onSignedOut('signout')},changePin(){return Promise.resolve(false)},session(){return null}};`;
 const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', png: 'image/png', woff2: 'font/woff2' };
 
-const b = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const b = await puppeteer.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
 let pass = 0, fail = 0; const errors = [];
 async function wcall(method, pth, whoKey, body) { const r = await worker.fetch(new Request('https://fd13-api.d-langdon.workers.dev' + pth, { method, headers: Object.assign({ Origin: 'https://crew.clarkfire13.org', Authorization: 'Bearer ' + await token(PEOPLE[whoKey]) }, body ? { 'Content-Type': 'application/json' } : {}), body: body ? JSON.stringify(body) : undefined }), env); return { s: r.status, j: await r.json().catch(() => null) }; }
 async function open(whoKey, hash, width = 1440, height = 900, dark = false) {
