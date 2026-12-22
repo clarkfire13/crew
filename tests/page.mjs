@@ -172,6 +172,24 @@ await test('The chart on a phone scrolls inside the card, not the page', async (
   for (const w of [360, 393]) { const p = await open('to', '#/drills', w, 800); const sw = await p.evaluate(() => document.documentElement.scrollWidth); ok(sw <= w, w + ' page scrolls to ' + sw);
     await p.screenshot({ path: ROOT + '/tests/out/drills-chart-phone-' + w + '.png', fullPage: true }); await p.close(); }
 });
+await test('The Training Officer excuses an absence ahead on a phone, changes it, and removes it', async () => {
+  const wait = ms => new Promise(r => setTimeout(r, ms)), click = async (p, txt) => { for (const bt of await p.$$('button')) if ((await bt.evaluate(e => e.textContent.trim())) === txt) { await bt.click(); return; } throw new Error('no button: ' + txt); };
+  const live = () => env.DB.raw.prepare("SELECT excuse_reason FROM drills_attendance WHERE session_id = 'drill-2027-04-07' AND voided_at IS NULL").all();
+  const p = await open('to', '#/drills', 393, 852); await click(p, 'Excuse an absence'); await wait(200);
+  await click(p, 'Save the excused absence'); ok((await text(p)).includes('Choose the person.'), 'saved with no person'); await p.select('select[name=person_id]', PID.wy);
+  await click(p, 'Save the excused absence'); ok((await text(p)).includes('Enter the reason'), 'saved with no reason');
+  eq2(await p.$eval('select[name=session_id]', e => e.value), 'drill-2027-04-07'); await p.type('input[name=excuse_reason]', 'Family trip');
+  await p.screenshot({ path: ROOT + '/tests/out/drills-excuse-panel.png' }); await click(p, 'Save the excused absence'); await wait(800);
+  eq2(live().length, 1); const card = await p.$eval('#f-ahead', e => e.innerText); ok(card.includes('Wyatt And') && card.includes('Family trip') && card.includes('Apr 7'), card);
+  ok((await p.evaluate(() => document.documentElement.scrollWidth)) <= 393, 'page scrolls sideways'); await p.screenshot({ path: ROOT + '/tests/out/drills-excused-ahead.png' });
+  await click(p, 'Change'); await wait(200); await click(p, 'Remove the excuse'); ok((await text(p)).includes('Enter why you change'), 'removed with no reason');
+  await p.$eval('input[name=excuse_reason]', e => { e.value = ''; }); await p.type('input[name=excuse_reason]', 'Work shift'); await p.type('input[name=void_reason]', 'Wrong reason'); await click(p, 'Save the change'); await wait(800); eq2(live()[0].excuse_reason, 'Work shift');
+  await click(p, 'Change'); await wait(200); await p.type('input[name=void_reason]', 'Plans changed'); await p.screenshot({ path: ROOT + '/tests/out/drills-ahead-change.png' }); await click(p, 'Remove the excuse'); await wait(800);
+  eq2(live().length, 0); ok(!(await p.$('#f-ahead')), 'card stays'); await p.close();
+});
+await test('A Shift Supervisor and a volunteer do not get the excuse button', async () => {
+  for (const k of ['sup', 'wy']) { const p = await open(k, '#/drills'); ok(!(await text(p)).includes('Excuse an absence'), k + ' has the button'); await p.close(); }
+});
 await test('The chart in the dark theme', async () => { const p = await open('to', '#/drills', 1440, 900, true); await p.screenshot({ path: ROOT + '/tests/out/drills-chart-dark.png' }); await p.close(); });
 
 // ---- the task book: Dillon Danger (made-up, probationary) gets a book ----

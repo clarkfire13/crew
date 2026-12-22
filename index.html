@@ -275,7 +275,7 @@ a.f-btn{text-decoration:none;display:inline-flex;align-items:center}
 'use strict';
 // Fire District 13 Crew — the page. Every permission is checked by the Worker (fd13-api). This page only hides buttons.
 // Rules: CLAUDE.md. Words: WORDS.md. Nothing about a person is kept on the device: records live in memory only.
-const VERSION = '0.8.1';
+const VERSION = '0.9.0';
 const API = 'https://fd13-api.d-langdon.workers.dev';
 const CLIENT_ID = '3651d91e-ea1b-4f3e-9c26-21b822d27ddf';
 
@@ -459,17 +459,25 @@ async function renderChart() {
   const tonight = d.sessions.find(s => s.date === d.today && s.status !== 'cancelled');
   const sw = h('div', { class: 'f-sw', role: 'group', 'aria-label': 'View' }, ...[['chart', 'Chart'], ['schedule', 'Schedule']].map(([k, l]) => h('button', { type: 'button', 'aria-pressed': String(drillView === k), onclick: () => { drillView = k; drawChart(); }, text: l })));
   const takeBtn = c.takeAttendance ? h('button', { class: 'f-btn f-pri', type: 'button', text: 'Take attendance', onclick: () => tonight ? renderRoll(tonight.id) : (c.drillsAll ? pickNight() : toast('Tonight is not a drill night.')) }) : null;
+  const excuseBtn = c.excuse && d.people.length ? h('button', { class: 'f-btn f-sec', type: 'button', text: 'Excuse an absence', onclick: excusePanel }) : null;
   const m = $('f-main'); m.textContent = '';
   // Administrators: ask the volunteers who is coming tonight or tomorrow night (the answers show on the roll call).
   const tomorrowS = d.sessions.find(x => x.date === addDays(d.today, 1) && x.status !== 'cancelled');
   const askBtn = c.admin && (tonight || tomorrowS) ? h('button', { class: 'f-btn f-sec', type: 'button', text: tonight ? 'Ask who is coming tonight' : 'Ask who is coming tomorrow', onclick: () => composePanel(tonight ? 'drill_tonight' : 'drill_tomorrow') }) : null;
-  m.append(h('div', { class: 'f-top' }, h('h1', { class: 'f-h1', text: 'Drill attendance' }), sw, h('div', { class: 'f-sp' }), askBtn, takeBtn));
+  m.append(h('div', { class: 'f-top' }, h('h1', { class: 'f-h1', text: 'Drill attendance' }), sw, h('div', { class: 'f-sp' }), askBtn, excuseBtn, takeBtn));
   m.append(h('p', { class: 'f-sub', text: '2027 · Wednesdays, 18:30 to 21:00 · ' + (d.scope === 'shift' ? 'Volunteers on shift ' + (S.me.shift || '') : 'Volunteer firefighters') + (tonight ? ' · Tonight is a drill night' : '') }));
   m.append(h('div', { id: 'f-drill-body' })); foot(m); drawChart();
 }
 function drawChart() {
   const d = chart, c = S.can, body = $('f-drill-body'); if (!body) return; body.textContent = '';
   document.querySelectorAll('.f-top .f-sw button').forEach(b => b.setAttribute('aria-pressed', String(b.textContent.toLowerCase() === drillView)));
+  if (c.excuse) {
+    const rows = d.sessions.filter(s => s.date >= d.today && s.status !== 'cancelled').flatMap(s => d.people.map(p => ({ p, s, cell: (d.cells[p.person_id] || {})[s.id] })).filter(x => x.cell && x.cell.s === 'absent_excused'));
+    if (rows.length) body.append(h('section', { class: 'f-card', id: 'f-ahead' }, h('div', { class: 'f-ch' }, h('h2', { text: 'Excused ahead' }), h('span', { class: 'f-note', text: rows.length + (rows.length === 1 ? ' absence' : ' absences') + ' on coming drill nights' })),
+      rows.map(({ p, s, cell }) => h('div', { class: 'f-row f-wrap' }, h('div', { class: 'f-av', style: 'background:' + tint(p.person_id), text: initials(p.display_name) }),
+        h('div', { class: 'f-t' }, h('div', { class: 'f-n', text: p.display_name }), h('div', { class: 'f-g', text: 'Wed ' + md(s.date) + (cell.r ? ' · ' + cell.r : '') })),
+        h('div', { class: 'f-act' }, h('button', { class: 'f-btn f-sec f-sm', type: 'button', text: 'Change', 'aria-label': 'Change the excused absence of ' + p.display_name + ', ' + md(s.date), onclick: () => s.date > d.today ? aheadPanel(p, s, cell) : cellPanel(p, s, cell) }))))));
+  }
   if (d.scope === 'all') {
     const open = d.notices.filter(n => !n.done), closed = d.notices.filter(n => n.done);
     const card = h('section', { class: 'f-card' + (open.length ? ' f-rev' : '') }, h('div', { class: 'f-ch' }, h('h2', { text: 'Affiliation' }),
@@ -503,7 +511,9 @@ function drawChart() {
       const td = h('td', { class: 'f-c' + (s.type === 'otep' ? ' f-o' : '') + (s.status === 'cancelled' ? ' f-x' : '') });
       const label = p.display_name + ', ' + md(s.date) + ': ' + (cell ? CELL[cell.s][2] + (cell.r ? ' (' + cell.r + ')' : '') : (s.status === 'cancelled' ? 'Cancelled' : s.date > d.today ? 'Not yet held' : 'Not recorded'));
       const mark = q(cell ? cell.s : null, label);
-      if (c.drillsAll && s.date <= d.today && s.status !== 'cancelled') td.append(h('button', { class: 'f-cb', type: 'button', 'aria-label': label, onclick: () => cellPanel(p, s, cell) }, mark)); else td.append(mark);
+      if (c.drillsAll && s.date <= d.today && s.status !== 'cancelled') td.append(h('button', { class: 'f-cb', type: 'button', 'aria-label': label, onclick: () => cellPanel(p, s, cell) }, mark));
+      else if (c.excuse && cell && s.status !== 'cancelled') td.append(h('button', { class: 'f-cb', type: 'button', 'aria-label': label, onclick: () => aheadPanel(p, s, cell) }, mark));
+      else td.append(mark);
       tr.append(td);
     }
     tr.append(h('td', { class: 'f-std' }, standingText(p.standing), h('span', { class: 'f-pct', text: p.standing.held ? p.standing.pct + '%' : '—' })));
@@ -556,6 +566,42 @@ function cellPanel(p, s, cell) {
     h('div', {}, h('div', { class: 'f-sum' }, h('b', { text: 'Nothing is deleted.' }), h('span', { text: 'A change keeps the old record, with your name and the reason.' })),
       S.can.excuse ? field('Reason for an excused absence', reason) : null, cell ? field('Why do you change this record?', why) : null, err,
       cell ? h('button', { class: 'f-btn f-txt', type: 'button', text: 'Clear this record', onclick: () => set(null) }) : null), btns);
+}
+// Excuse a person before the drill night. The Worker allows this only for the Training Officer, a chief or an administrator.
+async function saveExcuse(err, body, msg) {
+  if (busy) return; busy = true;
+  const r = await api('POST', '/api/drills/v1/attendance', body); busy = false;
+  if (r.s === 200) { closePanel(); toast(msg); renderChart(); } else err.textContent = r.j.error || 'The app did not save this. Try again.';
+}
+function excusePanel() {
+  const d = chart, nights = d.sessions.filter(s => s.date >= d.today && s.status !== 'cancelled');
+  if (!nights.length) { toast('No drill night is planned.'); return; }
+  const next = nights.find(s => s.date > d.today) || nights[0];
+  const who = select('person_id', '', [['', 'Choose a person']].concat(d.people.map(p => [p.person_id, p.display_name])));
+  const night = select('session_id', next.id, nights.map(s => [s.id, 'Wednesday ' + md(s.date) + (s.date === d.today ? ' · Tonight' : '') + (s.topic ? ' · ' + s.topic : s.type === 'otep' ? ' · OTEP night' : '')]));
+  const reason = h('input', { name: 'excuse_reason', maxlength: 200, autocomplete: 'off' }), err = h('div', { class: 'f-err', role: 'alert' });
+  const go = () => {
+    if (!who.value) { err.textContent = 'Choose the person.'; return; }
+    if ((d.cells[who.value] || {})[night.value]) { err.textContent = 'This person already has a record for this night. Close this panel. Then select the square in the chart to change it.'; return; }
+    if (!reason.value.trim()) { err.textContent = 'Enter the reason for the excused absence.'; return; }
+    saveExcuse(err, { session_id: night.value, person_id: who.value, status: 'absent_excused', excuse_reason: reason.value }, 'Excused.');
+  };
+  panel('Excuse an absence', 'For tonight or a coming drill night', h('div', {}, field('Person', who), field('Drill night', night), field('Reason', reason),
+    h('div', { class: 'f-sum' }, h('b', { text: 'This does not count against the person.' }), h('span', { text: 'The roll call on that night shows them as excused. Your name goes on the record.' })), err),
+    [h('button', { class: 'f-btn f-pri', type: 'button', text: 'Save the excused absence', onclick: go })]);
+}
+function aheadPanel(p, s, cell) {
+  const err = h('div', { class: 'f-err', role: 'alert' }), reason = h('input', { name: 'excuse_reason', maxlength: 200, autocomplete: 'off', value: cell.r || '' });
+  const why = h('input', { name: 'void_reason', maxlength: 200, autocomplete: 'off', placeholder: 'For example: plans changed' });
+  const go = (status, msg) => {
+    if (status && !reason.value.trim()) { err.textContent = 'Enter the reason for the excused absence.'; return; }
+    if (!why.value.trim()) { err.textContent = 'Enter why you change this record.'; return; }
+    saveExcuse(err, { session_id: s.id, person_id: p.person_id, status, excuse_reason: status ? reason.value : undefined, void_reason: why.value }, msg);
+  };
+  panel(p.display_name, 'Wednesday ' + md(s.date) + (s.type === 'otep' ? ' · OTEP night' : '') + ' · Excused ahead',
+    h('div', {}, h('div', { class: 'f-sum' }, h('b', { text: 'Nothing is deleted.' }), h('span', { text: 'A change keeps the old record, with your name and the reason.' })),
+      field('Reason for the excused absence', reason), field('Why do you change this record?', why), err),
+    [h('button', { class: 'f-btn f-pri', type: 'button', text: 'Save the change', onclick: () => go('absent_excused', 'Saved.') }), h('button', { class: 'f-btn f-del', type: 'button', text: 'Remove the excuse', onclick: () => go(null, 'The excuse is removed.') })]);
 }
 function affPanel(n) {
   const review = n.need === 'review', err = h('div', { class: 'f-err', role: 'alert' });

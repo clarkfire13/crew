@@ -14,6 +14,8 @@ Add a term here before you use it on a screen.
 | check-off | An evaluator marks one checklist item of a task as done, with initials and a date. |
 | drill night | One Wednesday drill, 18:30 to 21:00. |
 | excused absence | An absence that the person arranged with the Training Officer before the drill night. It does not count against them. |
+| excuse (an absence) | To record an excused absence, with the reason. The Training Officer, a chief or an administrator does this, on the drill night or before it. |
+| excused ahead | An excused absence recorded for a drill night that has not happened yet. |
 | inactive review | The Training Officer decides if a volunteer stays active, after 3 unexcused absences in a row. |
 | initial (member) | The recruit marks a sign-off to say they saw it. |
 | member | A person with a person record in the app. |

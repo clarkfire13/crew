@@ -90,6 +90,49 @@ test('Only the Training Officer or a chief can excuse an absence', async () => {
   eq((await call('POST', '/api/drills/v1/attendance', U.sup, { session_id: 'drill-2027-03-31', person_id: P.bo, status: 'absent_excused', excuse_reason: 'Sick' })).s, 403);
   eq((await call('POST', '/api/drills/v1/attendance', U.to, { session_id: 'drill-2027-03-31', person_id: P.bo, status: 'absent_excused', excuse_reason: 'Sick' })).s, 200);
 });
+const APR7 = 'drill-2027-04-07', excuse = (who, over) => call('POST', '/api/drills/v1/attendance', who, Object.assign({ session_id: APR7, person_id: P.bo, status: 'absent_excused', excuse_reason: 'Family trip' }, over));
+const liveApr7 = () => env.DB.raw.prepare('SELECT * FROM drills_attendance WHERE session_id = ? AND voided_at IS NULL').all(APR7);
+test('The Training Officer, a chief and an administrator can excuse an absence before the drill night', async () => {
+  eq((await excuse(U.to)).s, 200); eq((await excuse(U.admin, { person_id: P.wyatt })).s, 200); eq(liveApr7().length, 2); eq(liveApr7()[0].hours_credited, '0.00');
+  await call('POST', '/api/core/v1/people', U.admin, { display_name: 'Cam Chief', email: 'cam@example.org', level: 'chief', member_type: 'career' });
+  const cam = { sub: 'o-cam', name: 'Cam Chief', email: 'cam@example.org' }; await call('GET', '/api/core/v1/me', cam); eq((await excuse(cam, { person_id: P.dillon })).s, 200);
+});
+test('A volunteer, a Basic Evaluator and a Shift Supervisor cannot excuse an absence ahead, for themselves or for another person', async () => {
+  for (const [k, u] of [['bo', U.bo], ['basic', U.basic], ['sup', U.sup]]) { ok((await excuse(u)).s >= 400, k + ' excused another person'); ok((await excuse(u, { person_id: P[k] })).s >= 400, k + ' excused themselves'); }
+  eq(liveApr7().length, 0);
+});
+test('A shared computer cannot excuse an absence ahead, even for the Training Officer', async () => { ok((await excuse(Object.assign({ shared: true }, U.to))).s >= 400); eq(liveApr7().length, 0); });
+test('Before the drill night, nobody can record attended or unexcused, even over an excuse', async () => {
+  await excuse(U.to); for (const status of ['present', 'absent_unexcused']) eq((await excuse(U.to, { status })).s, 400); eq(liveApr7()[0].status, 'absent_excused');
+});
+test('An excuse ahead needs a reason, a person on the roster and a night that is not cancelled', async () => {
+  eq((await excuse(U.to, { excuse_reason: ' ' })).s, 400); eq((await excuse(U.to, { person_id: 'p_nobody' })).s, 404); eq((await excuse(U.to, { session_id: 'drill-2028-01-05' })).s, 404);
+  await call('POST', '/api/drills/v1/sessions/' + APR7 + '/update', U.to, { status: 'cancelled', cancel_reason: 'Snow' }); eq((await excuse(U.to)).s, 400);
+});
+test('A replayed excuse and two taps at once give one live record', async () => {
+  await Promise.all([1, 2, 3].map(() => excuse(U.to))); eq((await excuse(U.to)).j.unchanged, true); eq(liveApr7().length, 1);
+});
+test('Only a person who can excuse removes an excuse ahead; the record is kept with the reason', async () => {
+  await excuse(U.to); for (const u of [U.bo, U.basic, U.sup, Object.assign({ shared: true }, U.to)]) ok((await excuse(u, { status: null })).s >= 400); eq(liveApr7().length, 1);
+  eq((await excuse(U.to, { status: null, void_reason: 'Plans changed' })).s, 200); eq(liveApr7().length, 0);
+  const row = env.DB.raw.prepare('SELECT voided_by, void_reason FROM drills_attendance WHERE session_id = ?').get(APR7); eq(row.void_reason, 'Plans changed'); eq(row.voided_by, P.to);
+  const acts = env.DB.raw.prepare("SELECT action FROM audit_log WHERE entity_id = ? ORDER BY rowid").all(APR7 + '/' + P.bo).map(x => x.action); eq(acts.join(','), 'drills.attendance.recorded,drills.attendance.voided');
+  eq((await excuse(U.to, { status: null })).j.unchanged, true);
+});
+test('An excuse ahead does not change the standing or the percentage before the night', async () => {
+  await loadExample(); const get = async () => JSON.stringify((await call('GET', '/api/drills/v1/chart', U.to)).j.people.find(p => p.display_name === 'Bo Duke').standing);
+  const b4 = await get(); await excuse(U.to); eq(await get(), b4);
+});
+test('On the night, the roll call shows the excuse without the reason, and an evaluator cannot change it', async () => {
+  await excuse(U.to); setToday('2027-04-07');
+  const r = await call('GET', '/api/drills/v1/roll', U.basic); eq(r.j.people.find(p => p.person_id === P.bo).status, 'absent_excused'); ok(!JSON.stringify(r.j).includes('Family trip'), 'reason shown');
+  eq((await excuse(U.basic, { status: 'present' })).s, 403); eq((await excuse(U.to, { status: 'present' })).s, 200); eq(liveApr7()[0].status, 'present');
+});
+test('The reason of an excuse ahead goes only to the member and to people who can excuse', async () => {
+  await excuse(U.to); const has = async (u, p) => JSON.stringify((await call('GET', p, u)).j).includes('Family trip');
+  ok(await has(U.bo, '/api/drills/v1/me')); ok(await has(U.to, '/api/drills/v1/chart')); ok(!(await has(U.sup, '/api/drills/v1/chart')), 'supervisor sees it'); ok(!(await has(U.wyatt, '/api/drills/v1/me')), 'another volunteer sees it');
+  for (const p of ['/api/drills/v1/tv/next', '/api/drills/v1/tv/schedule', '/api/drills/v1/sessions']) ok(!(await has(U.wyatt, p)), p);
+});
 test('An excused absence needs a reason', async () => { eq((await call('POST', '/api/drills/v1/attendance', U.to, { session_id: 'drill-2027-03-31', person_id: P.bo, status: 'absent_excused' })).s, 400); });
 test('An evaluator cannot record their own attendance', async () => { eq((await call('POST', '/api/drills/v1/attendance', U.basic, { session_id: 'drill-2027-03-31', person_id: P.basic, status: 'present' })).s, 403); });
 test('A Shift Supervisor does not see excuse reasons', async () => {

@@ -16,7 +16,7 @@
 //
 // No secrets are in this file. ADMIN_OIDS (a Cloudflare variable) names the first administrator(s).
 
-const VERSION = '0.8.0';
+const VERSION = '0.9.0';
 const APP = 'fd13';
 const ORIGINS = ['https://crew.clarkfire13.org'];
 const LEVELS = ['basic', 'super', 'chief'];
@@ -395,11 +395,14 @@ async function drillsRoute(request, env, db, path, m, me, actor, R, tok) {
     const st = await drillsState(db, env);
     const s = st.sessions.find(x => x.id === sid); if (!s) return say(request, 404, 'This drill night is not in the app.');
     if (s.status === 'cancelled') return say(request, 400, 'This drill night was cancelled.');
-    if (s.date > st.today) return say(request, 400, 'This drill night has not happened yet.');
-    if (s.date !== st.today && !R.correctPast) return say(request, 403, 'Only the Training Officer or a chief can change an earlier drill night.');
+    // Before the drill night, only an excused absence can be recorded or cleared (the rule says it is arranged ahead).
+    const ahead = s.date > st.today;
+    if (ahead && !(R.excuse && (status === 'absent_excused' || status === null))) return say(request, 400, 'This drill night has not happened yet.');
+    if (!ahead && s.date !== st.today && !R.correctPast) return say(request, 403, 'Only the Training Officer or a chief can change an earlier drill night.');
     const p = st.people.find(x => x.person_id === pid); if (!p) return say(request, 404, 'This person is not on the drill roster.');
     if (pid === me.person_id && !R.correctPast) return say(request, 403, 'You cannot record your own attendance.');
     const live = (st.byPerson[pid] || {})[sid] || null;
+    if (ahead && status === null && !live) return json(request, 200, { ok: true, unchanged: true, status });
     if (status === 'absent_excused' && !R.excuse) return say(request, 403, 'Only the Training Officer or a chief can excuse an absence.');
     if (live && live.status === 'absent_excused' && !R.excuse) return say(request, 403, 'Only the Training Officer or a chief can change an excused absence.');
     const reason = status === 'absent_excused' ? (clean(b.excuse_reason, 200) ?? null) : null;
